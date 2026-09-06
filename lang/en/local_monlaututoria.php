@@ -1073,3 +1073,7 @@ $string['message_sopentry_body'] = 'The SOP orientation tutor recorded an entry 
 
 View the entry: {$a->url}';
 $string['message_sopentry_body_html'] = '<p>The SOP orientation tutor recorded an entry for <strong>{$a->student}</strong>.</p><p><a href="{$a->url}">View the entry</a></p>';
+
+// Fase 15 — internal "Built by IT MONLAU" credit shown in the plugin footer.
+$string['internalcredit'] = 'Built by';
+$string['internalcreditbrand'] = 'IT Monlau';

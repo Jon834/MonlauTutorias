@@ -2229,6 +2229,35 @@ final class renderer extends \plugin_renderer_base {
         return \html_writer::div(\html_writer::table($table), 'table-responsive');
     }
 
+    /**
+     * Fase 15 — the internal "Built by IT MONLAU" credit shown at the foot of
+     * every plugin page. Injected through the before_footer hook
+     * (see \local_monlaututoria\hook\footer_callbacks) so it does not have to be
+     * echoed by each of the ~40 page scripts.
+     *
+     * The mark is served from the Monlau theme's custom-images area; it is a
+     * decorative brand glyph (alt=""), so a missing file degrades to the text
+     * credit with no functional loss.
+     *
+     * @return string
+     */
+    public function internal_credit(): string {
+        $mark = \html_writer::empty_tag('img', [
+            'src' => 'https://lms.monlau.com/pluginfile.php/1/theme_monlau/customimages/1788691958/molau_mask.png',
+            'alt' => '',
+            'class' => 'local-monlaututoria-internal-credit__mark',
+        ]);
+        return \html_writer::div(
+            $mark
+            . \html_writer::span(get_string('internalcredit', 'local_monlaututoria') . ' ')
+            . \html_writer::span(
+                get_string('internalcreditbrand', 'local_monlaututoria'),
+                'local-monlaututoria-internal-credit__brand'
+            ),
+            'local-monlaututoria-internal-credit'
+        );
+    }
+
 }
 
 

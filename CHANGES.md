@@ -1,5 +1,17 @@
 # Changelog — local_monlaututoria
 
+## 0.15.0 — 2026-09-06
+
+**Firma interna "Built by IT Monlau" en el pie de todas las páginas del plugin.**
+
+- Aparece al pie de cada página propia de `local_monlaututoria` (panel, ficha, tutorías, asignaciones, ajustes, ayuda…): logo en gris + *"Built by IT Monlau"*.
+- Texto **igual en los tres idiomas** (no se traduce): cadenas `internalcredit` / `internalcreditbrand`.
+- Se inyecta con el hook `\core\hook\output\before_footer_html_generation` (nuevo `db/hooks.php` + `classes/hook/footer_callbacks.php`), no desde cada script de página. El callback se limita a las URLs `/local/monlaututoria/…`, así que el resto del sitio no cambia. Cualquier fallo al renderizar degrada en silencio (la página no se ve afectada).
+- Nuevo método `renderer::internal_credit()`; estilos `.local-monlaututoria-internal-credit*` en `styles.css`. El logo se sirve desde el área de imágenes del tema Monlau.
+- `version.php` → `2026091721` / `0.15.0`. Sin cambio de esquema; purga de cachés al actualizar (hooks + CSS).
+
+---
+
 ## 0.14.11 — 2026-09-02
 
 **Notificación (campana) al tutor principal cuando se registra una tutoría SOP.**

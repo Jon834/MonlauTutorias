@@ -1072,3 +1072,7 @@ $string['message_sopentry_body'] = 'El orientador SOP ha registrado una tutoria 
 
 Ver la tutoria: {$a->url}';
 $string['message_sopentry_body_html'] = '<p>El orientador SOP ha registrado una tutoria de <strong>{$a->student}</strong>.</p><p><a href="{$a->url}">Ver la tutoria</a></p>';
+
+// Fase 15 — firma interna "Built by IT MONLAU" en el pie de las páginas del plugin.
+$string['internalcredit'] = 'Built by';
+$string['internalcreditbrand'] = 'IT Monlau';
