@@ -44,10 +44,8 @@ foreach ($academicyearrepository->get_all() as $year) {
 
 // Only cohorts an admin has enabled for this plugin (cohort_visibility.php)
 // — defaults to every Moodle cohort until an admin curates a subset.
-$cohortoptions = [];
-foreach ((new \local_monlaututoria\service\cohort_visibility_service())->get_visible_cohorts() as $cohort) {
-    $cohortoptions[(int) $cohort->id] = format_string($cohort->name);
-}
+// Labels carry the member count (and idnumber) — see cohort_create.php.
+$cohortoptions = (new \local_monlaututoria\service\cohort_visibility_service())->get_visible_cohort_options();
 
 // Fase 14 — members of the configured "Orientadores SOP" cohort, offered as a
 // dropdown when the type is "Orientador SOP".

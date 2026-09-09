@@ -1097,3 +1097,6 @@ $string['entry_group_annul_scope_all'] = 'Anular esta tutoría grupal para todos
 $string['error_group_no_students'] = 'Marca al menos a un alumno.';
 $string['error_group_student_not_assigned'] = 'Solo puedes registrar la tutoría para alumnos de los que eres tutor.';
 $string['error_entry_not_group'] = 'Esta tutoría no forma parte de una sesión grupal.';
+
+// Etiqueta de recuento de alumnos en los desplegables de cohorte (fase 16).
+$string['cohort_option_membercount'] = '{$a} alumnos';

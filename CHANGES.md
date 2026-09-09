@@ -1,5 +1,12 @@
 # Changelog — local_monlaututoria
 
+## 0.16.2 — 2026-09-09
+
+- **Desplegables de cohorte**: cada opción muestra ahora el **nº de alumnos** de la cohorte y, si lo tiene, su **idnumber** — p. ej. *"2AUTO A 2627 · 32 alumnos"*. En sitios con **cohortes de nombre duplicado** (mismo nombre, una poblada y otra vacía) esto deja ver de un vistazo cuál elegir; una cohorte vacía sale como *"· 0 alumnos"*. Aplica a *Asignación por cohorte* y a *Nueva asignación*.
+- Nuevo `cohort_membership_repository::count_members_by_cohort()` y `cohort_visibility_service::get_visible_cohort_options()`. `version.php` → `2026091732` / `0.16.2`.
+
+---
+
 ## 0.16.1 — 2026-09-09
 
 - **Asignación por cohorte**: el selector de cohorte pasa de `<select>` a **buscador con autocompletado** (se puede escribir para filtrar). En un despliegue real la lista de cohortes visibles es larga (una por grupo-clase) y costaba encontrar la correcta. Solo `classes/form/cohort_assignment_create_form.php`; `version.php` → `2026091731` / `0.16.1`.

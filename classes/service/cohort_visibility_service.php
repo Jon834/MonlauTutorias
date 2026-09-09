@@ -16,6 +16,7 @@
 
 namespace local_monlaututoria\service;
 
+use local_monlaututoria\repository\cohort_membership_repository;
 use local_monlaututoria\repository\cohort_repository;
 use local_monlaututoria\repository\enabled_cohort_repository;
 
@@ -45,12 +46,17 @@ final class cohort_visibility_service {
     /** @var enabled_cohort_repository */
     private $enabledcohortrepository;
 
+    /** @var cohort_membership_repository */
+    private $membershiprepository;
+
     public function __construct(
         ?cohort_repository $cohortrepository = null,
-        ?enabled_cohort_repository $enabledcohortrepository = null
+        ?enabled_cohort_repository $enabledcohortrepository = null,
+        ?cohort_membership_repository $membershiprepository = null
     ) {
         $this->cohortrepository = $cohortrepository ?? new cohort_repository();
         $this->enabledcohortrepository = $enabledcohortrepository ?? new enabled_cohort_repository();
+        $this->membershiprepository = $membershiprepository ?? new cohort_membership_repository();
     }
 
     /**
@@ -78,6 +84,39 @@ final class cohort_visibility_service {
         uasort($cohorts, static fn (\stdClass $a, \stdClass $b): int => strnatcasecmp($a->name, $b->name));
 
         return $cohorts;
+    }
+
+    /**
+     * Options for a cohort <select>/autocomplete, keyed by id, each label
+     * annotated with the cohort's member count and (when set, and not already
+     * the name) its idnumber — so an empty cohort is obvious and, on sites
+     * with duplicated cohort names, the populated duplicate is
+     * distinguishable. Sorted naturally by name like get_visible_cohorts().
+     *
+     * @return array<int, string>
+     */
+    public function get_visible_cohort_options(): array {
+        $cohorts = $this->get_visible_cohorts();
+        if (empty($cohorts)) {
+            return [];
+        }
+
+        $counts = $this->membershiprepository->count_members_by_cohort(array_keys($cohorts));
+
+        $options = [];
+        foreach ($cohorts as $cohort) {
+            $label = format_string($cohort->name);
+            $idnumber = trim((string) ($cohort->idnumber ?? ''));
+            if ($idnumber !== '' && $idnumber !== $cohort->name) {
+                $label .= ' [' . $idnumber . ']';
+            }
+            $label .= ' · ' . get_string(
+                'cohort_option_membercount', 'local_monlaututoria', (int) ($counts[(int) $cohort->id] ?? 0)
+            );
+            $options[(int) $cohort->id] = $label;
+        }
+
+        return $options;
     }
 
     /**

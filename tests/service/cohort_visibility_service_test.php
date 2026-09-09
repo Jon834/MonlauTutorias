@@ -81,6 +81,27 @@ final class cohort_visibility_service_test extends \advanced_testcase {
         $this->assertSame([], (new cohort_visibility_service())->get_explicitly_enabled_cohort_ids());
     }
 
+    public function test_get_visible_cohort_options_annotates_each_label_with_the_member_count(): void {
+        $this->resetAfterTest();
+
+        $populated = $this->getDataGenerator()->create_cohort(['name' => '2AUTO A']);
+        $empty = $this->getDataGenerator()->create_cohort(['name' => '2AUTO A']);
+        $u1 = $this->getDataGenerator()->create_user();
+        $u2 = $this->getDataGenerator()->create_user();
+        cohort_add_member($populated->id, $u1->id);
+        cohort_add_member($populated->id, $u2->id);
+
+        $options = (new cohort_visibility_service())->get_visible_cohort_options();
+
+        $this->assertStringContainsString(
+            get_string('cohort_option_membercount', 'local_monlaututoria', 2), $options[(int) $populated->id]
+        );
+        $this->assertStringContainsString(
+            get_string('cohort_option_membercount', 'local_monlaututoria', 0), $options[(int) $empty->id]
+        );
+        $this->assertNotSame($options[(int) $populated->id], $options[(int) $empty->id]);
+    }
+
     public function test_replace_enabled_cohorts_ignores_ids_that_are_not_real_cohorts(): void {
         $this->resetAfterTest();
 

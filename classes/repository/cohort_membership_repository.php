@@ -56,6 +56,37 @@ class cohort_membership_repository {
     }
 
     /**
+     * How many users belong to each of the given cohorts. Used to annotate
+     * cohort pickers so an empty cohort (and, on sites with duplicated cohort
+     * names, which of the duplicates is the populated one) is obvious before
+     * selecting it. Counts every membership row, same population get_members()
+     * would return.
+     *
+     * @param int[] $cohortids
+     * @return array<int, int> cohortid => member count (only cohorts with >0 rows appear)
+     */
+    public function count_members_by_cohort(array $cohortids): array {
+        global $DB;
+
+        if (empty($cohortids)) {
+            return [];
+        }
+
+        [$insql, $params] = $DB->get_in_or_equal($cohortids, SQL_PARAMS_NAMED, 'cohort');
+        $sql = "SELECT cm.cohortid, COUNT(DISTINCT cm.userid) AS membercount
+                  FROM {cohort_members} cm
+                 WHERE cm.cohortid $insql
+              GROUP BY cm.cohortid";
+
+        $counts = [];
+        foreach ($DB->get_records_sql($sql, $params) as $row) {
+            $counts[(int) $row->cohortid] = (int) $row->membercount;
+        }
+
+        return $counts;
+    }
+
+    /**
      * Which of the given cohorts each of the given users belongs to, so
      * callers can attribute a student to the specific selected cohort(s)
      * without re-querying per student.

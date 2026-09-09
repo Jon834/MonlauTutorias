@@ -80,10 +80,10 @@ if ($canassignstudents) {
 
 // Only cohorts an admin has enabled for this plugin (cohort_visibility.php)
 // — defaults to every Moodle cohort until an admin curates a subset.
-$cohortoptions = [];
-foreach ((new \local_monlaututoria\service\cohort_visibility_service())->get_visible_cohorts() as $cohort) {
-    $cohortoptions[(int) $cohort->id] = format_string($cohort->name);
-}
+// Labels carry the member count (and idnumber) so an empty cohort — or, on
+// sites with duplicated cohort names, the populated duplicate — is obvious
+// before selecting it.
+$cohortoptions = (new \local_monlaututoria\service\cohort_visibility_service())->get_visible_cohort_options();
 
 $academicyearrepository = new \local_monlaututoria\repository\academic_year_repository();
 $academicyearoptions = [];

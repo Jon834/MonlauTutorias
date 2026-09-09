@@ -1097,3 +1097,6 @@ $string['entry_group_annul_scope_all'] = 'Anul·la aquesta tutoria grupal per a 
 $string['error_group_no_students'] = 'Marca almenys un alumne.';
 $string['error_group_student_not_assigned'] = 'Només pots registrar la tutoria per a alumnes dels quals ets tutor.';
 $string['error_entry_not_group'] = 'Aquesta tutoria no forma part d\'una sessió grupal.';
+
+// Etiqueta de recompte d'alumnes als desplegables de cohort (fase 16).
+$string['cohort_option_membercount'] = '{$a} alumnes';

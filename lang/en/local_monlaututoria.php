@@ -1098,3 +1098,6 @@ $string['entry_group_annul_scope_all'] = 'Annul this whole-class session for eve
 $string['error_group_no_students'] = 'Tick at least one student.';
 $string['error_group_student_not_assigned'] = 'You can only record the session for students you are the tutor of.';
 $string['error_entry_not_group'] = 'This tutoring entry is not part of a whole-class session.';
+
+// Etiqueta de recuento de alumnos en los desplegables de cohorte (fase 16).
+$string['cohort_option_membercount'] = '{$a} students';

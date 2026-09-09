@@ -54,6 +54,22 @@ final class cohort_membership_repository_test extends \advanced_testcase {
         $this->assertSame([], $repository->get_members([]));
     }
 
+    public function test_count_members_by_cohort_counts_each_cohort_and_omits_the_empty_one(): void {
+        $this->resetAfterTest();
+
+        $populated = $this->getDataGenerator()->create_cohort();
+        $empty = $this->getDataGenerator()->create_cohort();
+        $u1 = $this->getDataGenerator()->create_user();
+        $u2 = $this->getDataGenerator()->create_user();
+        cohort_add_member($populated->id, $u1->id);
+        cohort_add_member($populated->id, $u2->id);
+
+        $counts = (new cohort_membership_repository())->count_members_by_cohort([$populated->id, $empty->id]);
+
+        $this->assertSame(2, $counts[(int) $populated->id]);
+        $this->assertArrayNotHasKey((int) $empty->id, $counts);
+    }
+
     public function test_get_memberships_maps_user_to_selected_cohorts(): void {
         $this->resetAfterTest();
 
