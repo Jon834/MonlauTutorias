@@ -1774,6 +1774,11 @@ final class renderer extends \plugin_renderer_base {
                     get_string('entry_sop_badge', 'local_monlaututoria'), 'badge badge-info'
                 );
             }
+            if (!empty($entry->groupsessionid)) {
+                $markers .= ' ' . \html_writer::span(
+                    get_string('entry_group_badge', 'local_monlaututoria'), 'badge badge-secondary'
+                );
+            }
             if (isset($withattachments[(int) $entry->id])) {
                 // Font Awesome directly (the Boost theme loads it globally),
                 // same pattern as templates/assignment_summary.mustache — the

@@ -40,6 +40,18 @@ final class entry_annul_form extends \moodleform {
 
         $mform->addElement('static', 'summary', '', $customdata['summaryhtml']);
 
+        // Fase 16 — annulling one entry of a whole-class session: offer to
+        // annul the whole session in one go.
+        if (!empty($customdata['group'])) {
+            $mform->addElement(
+                'advcheckbox',
+                'applytogroup',
+                get_string('entry_group_annul_scope', 'local_monlaututoria'),
+                get_string('entry_group_annul_scope_all', 'local_monlaututoria')
+            );
+            $mform->setDefault('applytogroup', 1);
+        }
+
         $mform->addElement('textarea', 'reason', get_string('entry_field_annulreason', 'local_monlaututoria'));
         $mform->setType('reason', PARAM_TEXT);
         $mform->addRule('reason', get_string('required'), 'required', null, 'client');

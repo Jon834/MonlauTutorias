@@ -1076,3 +1076,24 @@ $string['message_sopentry_body_html'] = '<p>L\'orientador SOP ha registrat una t
 // Fase 15 — signatura interna "Built by IT MONLAU" al peu de les pàgines del plugin.
 $string['internalcredit'] = 'Built by';
 $string['internalcreditbrand'] = 'IT Monlau';
+
+// Fase 16 — tutories de tota la classe ("grupals").
+$string['entry_group_title'] = 'Tutoria de tota la classe';
+$string['entry_group_help'] = 'Es registrarà una tutoria per a cada alumne marcat de la classe «{$a}». Cada alumne la veurà com una tutoria normal.';
+$string['entry_group_register'] = 'Registra la tutoria per a la classe';
+$string['entry_group_register_cta'] = 'Tutoria de tota la classe';
+$string['entry_group_register_success'] = 'Tutoria grupal registrada per a {$a} alumne(s).';
+$string['entry_group_no_classes'] = 'No tens cap classe (cohort) amb alumnes assignats. Pots registrar tutories individuals des de la fitxa de cada alumne.';
+$string['entry_group_pick_class_intro'] = 'Tria la classe amb qui t\'has reunit.';
+$string['entry_group_pick_class_label'] = 'Classe';
+$string['entry_group_attendees'] = 'Assistents';
+$string['entry_group_attendees_hint'] = 'Hi són tots marcats. Desmarca qui no hi hagi assistit: no se li registrarà la tutoria.';
+$string['entry_group_badge'] = 'Grupal';
+$string['entry_group_detail_hint'] = 'Aquesta tutoria es va registrar amb tota la classe alhora.';
+$string['entry_group_edit_scope'] = 'Abast del canvi';
+$string['entry_group_edit_scope_all'] = 'Aplica-ho també a la resta d\'alumnes d\'aquesta tutoria grupal';
+$string['entry_group_annul_scope'] = 'Abast de l\'anul·lació';
+$string['entry_group_annul_scope_all'] = 'Anul·la aquesta tutoria grupal per a tots els alumnes';
+$string['error_group_no_students'] = 'Marca almenys un alumne.';
+$string['error_group_student_not_assigned'] = 'Només pots registrar la tutoria per a alumnes dels quals ets tutor.';
+$string['error_entry_not_group'] = 'Aquesta tutoria no forma part d\'una sessió grupal.';

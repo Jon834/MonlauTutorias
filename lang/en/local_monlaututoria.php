@@ -1077,3 +1077,24 @@ $string['message_sopentry_body_html'] = '<p>The SOP orientation tutor recorded a
 // Fase 15 — internal "Built by IT MONLAU" credit shown in the plugin footer.
 $string['internalcredit'] = 'Built by';
 $string['internalcreditbrand'] = 'IT Monlau';
+
+// Fase 16 — whole-class ("grupal") tutoring sessions.
+$string['entry_group_title'] = 'Whole-class tutoring session';
+$string['entry_group_help'] = 'One tutoring entry will be recorded for each ticked student of the "{$a}" class. Each student sees it as an ordinary tutoring entry.';
+$string['entry_group_register'] = 'Record the session for the class';
+$string['entry_group_register_cta'] = 'Whole-class session';
+$string['entry_group_register_success'] = 'Whole-class session recorded for {$a} student(s).';
+$string['entry_group_no_classes'] = 'You have no class (cohort) with assigned students. You can still record individual tutoring entries from each student\'s file.';
+$string['entry_group_pick_class_intro'] = 'Choose the class you met with.';
+$string['entry_group_pick_class_label'] = 'Class';
+$string['entry_group_attendees'] = 'Attendees';
+$string['entry_group_attendees_hint'] = 'Everyone is ticked. Untick whoever did not attend — no entry is recorded for them.';
+$string['entry_group_badge'] = 'Group';
+$string['entry_group_detail_hint'] = 'This entry was recorded with the whole class at once.';
+$string['entry_group_edit_scope'] = 'Scope of the change';
+$string['entry_group_edit_scope_all'] = 'Apply to the other students of this whole-class session too';
+$string['entry_group_annul_scope'] = 'Scope of the annulment';
+$string['entry_group_annul_scope_all'] = 'Annul this whole-class session for every student';
+$string['error_group_no_students'] = 'Tick at least one student.';
+$string['error_group_student_not_assigned'] = 'You can only record the session for students you are the tutor of.';
+$string['error_entry_not_group'] = 'This tutoring entry is not part of a whole-class session.';

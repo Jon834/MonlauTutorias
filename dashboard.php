@@ -333,6 +333,19 @@ foreach (['roster' => 'dashboard_view_roster', 'pending' => $pendinglabelkey] as
 }
 echo html_writer::div($viewlinks, 'nav nav-tabs mb-3 local-monlaututoria-subnav');
 
+// Fase 16 — record a whole-class tutoría in one go. create_group.php shows an
+// info message if this tutor has no cohort-based class.
+if ($cancreateentry && $academicyear !== null) {
+    echo html_writer::div(
+        html_writer::link(
+            new moodle_url('/local/monlaututoria/entries/create_group.php', ['academicyearid' => (int) $academicyear->id]),
+            get_string('entry_group_register_cta', 'local_monlaututoria'),
+            ['class' => 'btn btn-outline-primary']
+        ),
+        'mb-3'
+    );
+}
+
 if ($academicyear === null) {
     echo $renderer->noactiveacademicyear_warning();
     echo $OUTPUT->footer();

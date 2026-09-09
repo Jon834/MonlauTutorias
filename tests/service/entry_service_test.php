@@ -810,4 +810,156 @@ final class entry_service_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         $service->get_for_viewer($sopid, $student->id);
     }
+
+    /**
+     * @param int $tutorid
+     * @param int $studentid
+     * @param int $academicyearid
+     */
+    private function assign_primary(int $tutorid, int $studentid, int $academicyearid): void {
+        (new \local_monlaututoria\repository\assignment_repository())->create((object) [
+            'studentid' => $studentid, 'tutorid' => $tutorid,
+            'academicyearid' => $academicyearid, 'assignmenttype' => 'primary', 'isprimary' => 1,
+            'createdby' => get_admin()->id,
+        ]);
+    }
+
+    /**
+     * Fase 16 — one whole-class session fans out to one ordinary entry per
+     * attending student, all sharing a groupsessionid.
+     */
+    public function test_create_group_session_fans_out_one_entry_per_student(): void {
+        $this->resetAfterTest();
+
+        $tutor = $this->getDataGenerator()->create_user();
+        $s1 = $this->getDataGenerator()->create_user();
+        $s2 = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+        $this->assign_primary($tutor->id, $s1->id, $academicyearid);
+        $this->assign_primary($tutor->id, $s2->id, $academicyearid);
+
+        $template = new entry_create_command(
+            0, $tutor->id, $academicyearid, strtotime('2026-10-01'), null, 'Shared with the class', 'Internal'
+        );
+
+        $ids = (new entry_service())->create_group_session([$s1->id, $s2->id], $template, $tutor->id);
+        $this->assertCount(2, $ids);
+
+        $repo = new \local_monlaututoria\repository\entry_repository();
+        $e1 = $repo->get($ids[0]);
+        $e2 = $repo->get($ids[1]);
+        $this->assertNotEmpty($e1->groupsessionid);
+        $this->assertSame((int) $e1->groupsessionid, (int) $e2->groupsessionid);
+        $this->assertSame('regular', $e1->entrykind);
+    }
+
+    /**
+     * Fase 16 — a tampered checkbox for a student this tutor is not the
+     * primary of is rejected outright (no partial batch).
+     */
+    public function test_create_group_session_rejects_a_student_not_assigned_to_the_tutor(): void {
+        $this->resetAfterTest();
+
+        $tutor = $this->getDataGenerator()->create_user();
+        $mine = $this->getDataGenerator()->create_user();
+        $stranger = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+        $this->assign_primary($tutor->id, $mine->id, $academicyearid);
+
+        $template = new entry_create_command(
+            0, $tutor->id, $academicyearid, strtotime('2026-10-01'), null, 'Shared', null
+        );
+
+        try {
+            (new entry_service())->create_group_session([$mine->id, $stranger->id], $template, $tutor->id);
+            $this->fail('expected moodle_exception');
+        } catch (\moodle_exception $e) {
+            $this->assertStringContainsString('group_student_not_assigned', $e->errorcode);
+        }
+
+        $this->assertSame(0, (new \local_monlaututoria\repository\entry_repository())->count_search([]));
+    }
+
+    /**
+     * Fase 16 — for the student, a group entry is an ordinary individual
+     * tutoría: it shows in their own history with the shared content.
+     */
+    public function test_student_sees_a_group_entry_as_a_normal_entry(): void {
+        $this->resetAfterTest();
+        set_config('simplemode', '1', 'local_monlaututoria');
+
+        $tutor = $this->getDataGenerator()->create_user();
+        $student = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+        $this->assign_primary($tutor->id, $student->id, $academicyearid);
+        $this->grant_capability_to_user('local/monlaututoria:viewownfile', $student->id);
+
+        $template = new entry_create_command(
+            0, $tutor->id, $academicyearid, strtotime('2026-10-01'), null, 'What we discussed', 'Internal only'
+        );
+        $ids = (new entry_service())->create_group_session([$student->id], $template, $tutor->id);
+
+        $service = new entry_service();
+        $history = $service->get_history_for_student($student->id, $academicyearid, [], $student->id);
+        $this->assertCount(1, $history);
+        $this->assertSame($ids[0], $history[0]->id);
+
+        $entry = $service->get_for_viewer($ids[0], $student->id);
+        $this->assertSame('What we discussed', $entry->contentvisible);
+        $this->assertNull($entry->noteinternal);
+    }
+
+    /**
+     * Fase 16 — annulling the session annuls every still-active sibling.
+     */
+    public function test_annul_group_session_annuls_every_sibling(): void {
+        $this->resetAfterTest();
+
+        $tutor = $this->getDataGenerator()->create_user();
+        $s1 = $this->getDataGenerator()->create_user();
+        $s2 = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+        $this->assign_primary($tutor->id, $s1->id, $academicyearid);
+        $this->assign_primary($tutor->id, $s2->id, $academicyearid);
+
+        $template = new entry_create_command(
+            0, $tutor->id, $academicyearid, strtotime('2026-10-01'), null, 'Shared', null
+        );
+        $ids = (new entry_service())->create_group_session([$s1->id, $s2->id], $template, $tutor->id);
+
+        $count = (new entry_service())->annul_group_session($ids[0], $tutor->id, 'Recorded by mistake');
+        $this->assertSame(2, $count);
+
+        $repo = new \local_monlaututoria\repository\entry_repository();
+        $this->assertSame('annulled', $repo->get($ids[0])->status);
+        $this->assertSame('annulled', $repo->get($ids[1])->status);
+    }
+
+    /**
+     * Fase 16 — editing the session with "apply to all" propagates the same
+     * field change to every sibling.
+     */
+    public function test_update_group_session_propagates_to_every_sibling(): void {
+        $this->resetAfterTest();
+
+        $tutor = $this->getDataGenerator()->create_user();
+        $s1 = $this->getDataGenerator()->create_user();
+        $s2 = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+        $this->assign_primary($tutor->id, $s1->id, $academicyearid);
+        $this->assign_primary($tutor->id, $s2->id, $academicyearid);
+
+        $template = new entry_create_command(
+            0, $tutor->id, $academicyearid, strtotime('2026-10-01'), null, 'First version', null
+        );
+        $ids = (new entry_service())->create_group_session([$s1->id, $s2->id], $template, $tutor->id);
+
+        (new entry_service())->update_group_session(
+            $ids[0], (object) ['contentvisible' => 'Corrected version'], $tutor->id
+        );
+
+        $repo = new \local_monlaututoria\repository\entry_repository();
+        $this->assertSame('Corrected version', $repo->get($ids[0])->contentvisible);
+        $this->assertSame('Corrected version', $repo->get($ids[1])->contentvisible);
+    }
 }

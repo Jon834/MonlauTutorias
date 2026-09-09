@@ -184,6 +184,141 @@ final class entry_service {
     }
 
     /**
+     * Fase 16 — records one whole-class ("grupal") tutoring session as one
+     * ordinary individual entry per attending student, all sharing a fresh
+     * groupsessionid. For the student and for every downstream read (coverage,
+     * history, privacy export) each row is a normal entry — the groupsessionid
+     * only lets the tutor edit or annul the session as a batch afterwards.
+     *
+     * $template carries the shared fields (tutorid, academicyearid, entrydate,
+     * modalityid, contentvisible, noteinternal, reasonids); its studentid is
+     * ignored. Every student in $studentids must be one the recording tutor is
+     * currently the primary tutor of, or coordination — enforced per student,
+     * so a tampered checkbox for an unrelated student is rejected outright.
+     *
+     * @param int[] $studentids the attending students (absentees already removed)
+     * @param entry_create_command $template
+     * @param int $userid the author
+     * @return int[] the new entry ids
+     */
+    public function create_group_session(array $studentids, entry_create_command $template, int $userid): array {
+        global $DB;
+
+        $studentids = array_values(array_unique(array_map('intval', $studentids)));
+        if (empty($studentids)) {
+            throw new \moodle_exception('error_group_no_students', 'local_monlaututoria');
+        }
+
+        $this->assignmentservice->validate_user($template->tutorid, 'error_assignment_invalid_tutor');
+        $this->assignmentservice->validate_academic_year($template->academicyearid, $template->canoverridelock);
+        if ($template->modalityid !== null) {
+            $this->validate_modality($template->modalityid);
+        }
+        foreach ($template->reasonids as $reasonid) {
+            $this->validate_reason((int) $reasonid);
+        }
+
+        $assignmentrepo = new \local_monlaututoria\repository\assignment_repository();
+        $iscoordination = has_capability(
+            'local/monlaututoria:viewallassignments', \context_system::instance(), $userid
+        );
+        foreach ($studentids as $studentid) {
+            if ($studentid === (int) $template->tutorid) {
+                throw new \moodle_exception('error_assignment_self', 'local_monlaututoria');
+            }
+            $this->assignmentservice->validate_user($studentid, 'error_assignment_invalid_student');
+            if (!$iscoordination
+                && !$assignmentrepo->is_current_primary_of_student(
+                    (int) $template->tutorid, $studentid, (int) $template->academicyearid
+                )) {
+                throw new \moodle_exception('error_group_student_not_assigned', 'local_monlaututoria');
+            }
+        }
+
+        $transaction = $DB->start_delegated_transaction();
+
+        $groupsessionid = $this->repository->next_group_session_id();
+        $created = [];
+        foreach ($studentids as $studentid) {
+            $entryid = $this->repository->create((object) [
+                'studentid'      => $studentid,
+                'tutorid'        => $template->tutorid,
+                'academicyearid' => $template->academicyearid,
+                'entrydate'      => $template->entrydate,
+                'modalityid'     => $template->modalityid,
+                'contentvisible' => $template->contentvisible,
+                'noteinternal'   => $template->noteinternal,
+                'groupsessionid' => $groupsessionid,
+                'createdby'      => $userid,
+            ]);
+            if (!empty($template->reasonids)) {
+                $this->reasonlinkrepository->attach($entryid, $template->reasonids);
+            }
+            $created[$studentid] = $entryid;
+        }
+
+        $transaction->allow_commit();
+
+        foreach ($created as $studentid => $entryid) {
+            entry_created::create_from_id(
+                $entryid, $userid, $studentid, (int) $template->tutorid, (int) $template->academicyearid
+            )->trigger();
+        }
+
+        return array_values($created);
+    }
+
+    /**
+     * Fase 16 — annuls every still-active entry of one whole-class session in
+     * a single transaction, each with its own version snapshot and
+     * entry_annulled event. $anyentryid may be any entry in the session.
+     *
+     * @param int $anyentryid
+     * @param int $userid
+     * @param string $reason always required, same as annul()
+     * @return int number of entries annulled
+     */
+    public function annul_group_session(int $anyentryid, int $userid, string $reason): int {
+        global $DB;
+
+        if (trim($reason) === '') {
+            throw new \moodle_exception('error_entry_annul_reason_required', 'local_monlaututoria');
+        }
+
+        $opened = $this->repository->get($anyentryid);
+        if (empty($opened->groupsessionid)) {
+            throw new \moodle_exception('error_entry_not_group', 'local_monlaututoria');
+        }
+
+        $siblings = array_filter(
+            $this->repository->find_by_group_session((int) $opened->groupsessionid),
+            static fn (\stdClass $row): bool => $row->status === entry_status::ACTIVE
+        );
+        if (empty($siblings)) {
+            throw new \moodle_exception('error_entry_already_annulled', 'local_monlaututoria');
+        }
+
+        $transaction = $DB->start_delegated_transaction();
+
+        foreach ($siblings as $sibling) {
+            $recheck = $this->repository->get((int) $sibling->id);
+            if ($recheck->status !== entry_status::ACTIVE) {
+                continue;
+            }
+            $this->snapshot_current_state((int) $sibling->id, $recheck, $userid, $reason);
+            $this->repository->annul((int) $sibling->id, $userid);
+        }
+
+        $transaction->allow_commit();
+
+        foreach ($siblings as $sibling) {
+            entry_annulled::create_from_id((int) $sibling->id, $userid, (int) $sibling->studentid, $reason)->trigger();
+        }
+
+        return count($siblings);
+    }
+
+    /**
      * Edits the editable fields of an active tutoring entry (phase 5.5).
      * Never touches studentid/tutorid/academicyearid/entrydate/status —
      * changing status is annul()'s job, a separate flow.
@@ -277,22 +412,119 @@ final class entry_service {
 
         $transaction = $DB->start_delegated_transaction();
 
+        $result = $this->apply_update_locked($id, $data, $userid, $reason, $reasonids);
+
+        $transaction->allow_commit();
+
+        entry_updated::create_from_id($id, $userid, (int) $existing->studentid, (int) $existing->academicyearid)->trigger();
+
+        return $result;
+    }
+
+    /**
+     * Fase 16 — applies the same field edit to every active entry of one
+     * whole-class tutoring session, atomically: one transaction, one snapshot
+     * per sibling, one entry_updated event per sibling. $anyentryid may be any
+     * entry in the session (typically the one the tutor opened).
+     *
+     * The edit-window / reason rules are evaluated once, against the entry the
+     * tutor opened — the siblings were all created in the same session at the
+     * same instant, so their windows open and close together.
+     *
+     * @param int $anyentryid
+     * @param \stdClass $data see update()
+     * @param int $userid
+     * @param bool $caneditrestricted
+     * @param string|null $reason required once outside the edit window
+     * @param int[]|null $reasonids replaces every sibling's set of "motivos"
+     * @return int number of entries updated
+     */
+    public function update_group_session(
+        int $anyentryid,
+        \stdClass $data,
+        int $userid,
+        bool $caneditrestricted = false,
+        ?string $reason = null,
+        ?array $reasonids = null
+    ): int {
+        global $DB;
+
+        $opened = $this->repository->get($anyentryid);
+        if (empty($opened->groupsessionid)) {
+            throw new \moodle_exception('error_entry_not_group', 'local_monlaututoria');
+        }
+        if ($opened->status !== entry_status::ACTIVE) {
+            throw new \moodle_exception('error_entry_already_annulled', 'local_monlaututoria');
+        }
+
+        $editwindow = (int) (get_config('local_monlaututoria', 'entryeditwindow') ?: (3 * DAYSECS));
+        if (time() >= ((int) $opened->timecreated + $editwindow) && trim((string) $reason) === '') {
+            throw new \moodle_exception('error_entry_edit_reason_required', 'local_monlaututoria');
+        }
+
+        if (!empty($data->modalityid)) {
+            $this->validate_modality((int) $data->modalityid);
+        }
+        if (property_exists($data, 'noterestricted') && !$caneditrestricted) {
+            unset($data->noterestricted);
+        }
+        if ($reasonids !== null) {
+            foreach ($reasonids as $reasonid) {
+                $this->validate_reason((int) $reasonid);
+            }
+        }
+
+        $siblings = array_filter(
+            $this->repository->find_by_group_session((int) $opened->groupsessionid),
+            static fn (\stdClass $row): bool => $row->status === entry_status::ACTIVE
+        );
+
+        $transaction = $DB->start_delegated_transaction();
+
+        $updated = 0;
+        foreach ($siblings as $sibling) {
+            $this->apply_update_locked((int) $sibling->id, clone $data, $userid, $reason, $reasonids);
+            $updated++;
+        }
+
+        $transaction->allow_commit();
+
+        foreach ($siblings as $sibling) {
+            entry_updated::create_from_id(
+                (int) $sibling->id, $userid, (int) $sibling->studentid, (int) $sibling->academicyearid
+            )->trigger();
+        }
+
+        return $updated;
+    }
+
+    /**
+     * The transactional core of update(): re-checks the entry is still active,
+     * snapshots its pre-change state, writes the editable fields and (when
+     * given) re-syncs its "motivos". Assumes the caller has already opened a
+     * transaction and validated $data — shared by update() (one entry) and
+     * update_group_session() (a whole-class batch).
+     *
+     * @param int $id
+     * @param \stdClass $data
+     * @param int $userid
+     * @param string|null $reason
+     * @param int[]|null $reasonids
+     * @return bool
+     */
+    private function apply_update_locked(int $id, \stdClass $data, int $userid, ?string $reason, ?array $reasonids): bool {
         $recheck = $this->repository->get($id);
         if ($recheck->status !== entry_status::ACTIVE) {
             throw new \moodle_exception('error_entry_already_annulled', 'local_monlaututoria');
         }
 
-        $this->snapshot_current_state($id, $existing, $userid, $reason);
+        $this->snapshot_current_state($id, $recheck, $userid, $reason);
 
         $result = $this->repository->update_editable_fields($id, $data, $userid);
 
         if ($reasonids !== null) {
             $this->reasonlinkrepository->sync($id, array_map('intval', $reasonids));
         }
-
-        $transaction->allow_commit();
-
-        entry_updated::create_from_id($id, $userid, (int) $existing->studentid, (int) $existing->academicyearid)->trigger();
 
         return $result;
     }

@@ -1,5 +1,20 @@
 # Changelog — local_monlaututoria
 
+## 0.16.0 — 2026-09-09
+
+**Tutorías de toda la clase ("grupales").**
+
+- Nuevo botón **"Tutoría de toda la clase"** en el panel del tutor y en el bloque. El tutor elige una de sus clases (cohorte con alumnos asignados), ve la lista de alumnos **todos marcados**, desmarca a los ausentes, rellena **el mismo formulario que una tutoría individual** una vez, y se crea **una tutoría por alumno asistente**.
+- Para el alumno y para todo lo demás (cobertura, historial, exportación de privacidad) cada fila es una **tutoría individual normal**; comparten un `groupsessionid` que solo sirve para **editar o anular la sesión entera** después.
+- Editar una entrada de una sesión grupal ofrece *"Aplicar también al resto de alumnos"*; anularla ofrece *"Anular esta tutoría grupal para todos"*. Ambas operaciones son atómicas (una transacción) y dejan versión + evento por cada entrada.
+- Badge **"Grupal"** en el listado de tutorías y en el detalle.
+- Solo se registra para alumnos de los que el tutor es **tutor principal vigente** (o coordinación); cada alumno se valida por separado antes de crear nada.
+- Esquema: `local_tut_entry.groupsessionid` (int, nullable) + índice `ix_groupsessionid`; paso `2026091730` en `db/upgrade.php`.
+- Nuevos: `entries/create_group.php`, `form/entry_group_form.php`, `entry_service::create_group_session()` / `annul_group_session()` / `update_group_session()`, `entry_repository::next_group_session_id()` / `find_by_group_session()`.
+- `version.php` → `2026091730` / `0.16.0`.
+
+---
+
 ## 0.15.0 — 2026-09-06
 
 **Firma interna "Built by IT Monlau" en el pie de todas las páginas del plugin.**

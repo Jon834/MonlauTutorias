@@ -28,6 +28,8 @@
     Data attributes required for JS: none
 
     Context variables required for this template:
+    * issop bool - whether this is a SOP entry (phase 14)
+    * isgroup bool - whether this entry belongs to a whole-class session (phase 16)
     * studentname string
     * studentfichaurl string
     * tutorname string
@@ -96,6 +98,9 @@
 {{#issop}}
 <p><span class="badge badge-info">{{#str}} entry_sop_badge, local_monlaututoria {{/str}}</span></p>
 {{/issop}}
+{{#isgroup}}
+<p><span class="badge badge-secondary">{{#str}} entry_group_badge, local_monlaututoria {{/str}}</span> <span class="text-muted">{{#str}} entry_group_detail_hint, local_monlaututoria {{/str}}</span></p>
+{{/isgroup}}
 <dl class="row">
     <dt class="col-sm-3">{{#str}} assignment_col_student, local_monlaututoria {{/str}}</dt>
     <dd class="col-sm-9"><a href="{{studentfichaurl}}">{{studentname}}</a></dd>

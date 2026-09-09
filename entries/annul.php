@@ -65,7 +65,12 @@ $summarylines = [
 ];
 $summaryhtml = html_writer::alist(array_map('s', $summarylines));
 
-$form = new \local_monlaututoria\form\entry_annul_form(null, ['summaryhtml' => $summaryhtml]);
+$isgroup = !empty($existing->groupsessionid);
+
+$form = new \local_monlaututoria\form\entry_annul_form(null, [
+    'summaryhtml' => $summaryhtml,
+    'group'       => $isgroup,
+]);
 $form->set_data((object) ['id' => $id]);
 
 $returnurl = new moodle_url('/local/monlaututoria/student/view.php', [
@@ -76,7 +81,11 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/monlaututoria/entries/view.php', ['id' => $id]));
 } else if ($data = $form->get_data()) {
     $service = new \local_monlaututoria\service\entry_service($repository);
-    $service->annul($id, (int) $USER->id, $data->reason);
+    if ($isgroup && !empty($data->applytogroup)) {
+        $service->annul_group_session($id, (int) $USER->id, $data->reason);
+    } else {
+        $service->annul($id, (int) $USER->id, $data->reason);
+    }
 
     redirect(
         $returnurl,

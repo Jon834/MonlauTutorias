@@ -582,6 +582,25 @@ function xmldb_local_monlaututoria_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026091709, 'local', 'monlaututoria');
     }
 
+    if ($oldversion < 2026091730) {
+        // Fase 16 — whole-class ("grupal") tutoring sessions: one form fans
+        // out to one individual entry per attending student, all sharing a
+        // groupsessionid so the session can be edited/annulled as a batch.
+        $table = new xmldb_table('local_tut_entry');
+
+        $field = new xmldb_field('groupsessionid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'recommendationsop');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        $index = new xmldb_index('ix_groupsessionid', XMLDB_INDEX_NOTUNIQUE, ['groupsessionid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        upgrade_plugin_savepoint(true, 2026091730, 'local', 'monlaututoria');
+    }
+
     return true;
 }
 

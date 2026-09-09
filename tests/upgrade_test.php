@@ -341,6 +341,41 @@ final class upgrade_test extends \advanced_testcase {
         $this->assertTrue($dbman->table_exists(new \xmldb_table('local_tut_coordscope')));
     }
 
+    public function test_upgrade_from_pre_phase16_adds_groupsessionid_and_keeps_entries(): void {
+        $this->resetAfterTest();
+        $this->require_upgrade_script();
+
+        $dbman = $this->dbman();
+        $entrytable = new \xmldb_table('local_tut_entry');
+        $field = new \xmldb_field('groupsessionid');
+        $index = new \xmldb_index('ix_groupsessionid', XMLDB_INDEX_NOTUNIQUE, ['groupsessionid']);
+        if ($dbman->index_exists($entrytable, $index)) {
+            $dbman->drop_index($entrytable, $index);
+        }
+        if ($dbman->field_exists($entrytable, $field)) {
+            $dbman->drop_field($entrytable, $field);
+        }
+
+        $year = (new academic_year_repository())->create((object) [
+            'name' => '2026-2027', 'shortname' => 'ay-' . uniqid(),
+            'startdate' => strtotime('2026-09-01'), 'enddate' => strtotime('2027-06-30'),
+            'createdby' => get_admin()->id,
+        ]);
+        $student = $this->getDataGenerator()->create_user();
+        $tutor = $this->getDataGenerator()->create_user();
+        $entryid = (new entry_repository())->create((object) [
+            'studentid' => $student->id, 'tutorid' => $tutor->id, 'academicyearid' => $year,
+            'entrydate' => time(), 'createdby' => get_admin()->id,
+        ]);
+
+        $result = xmldb_local_monlaututoria_upgrade(2026091709);
+        $this->assertTrue($result);
+
+        $this->assertTrue($dbman->field_exists($entrytable, $field));
+        $this->assertTrue($dbman->index_exists($entrytable, $index));
+        $this->assertNotNull((new entry_repository())->get($entryid));
+    }
+
     public function test_upgrade_from_already_current_version_is_a_safe_noop(): void {
         $this->resetAfterTest();
         $this->require_upgrade_script();

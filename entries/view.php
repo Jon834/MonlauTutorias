@@ -119,6 +119,7 @@ $canannul = $isactive && has_capability('local/monlaututoria:annulentry', $conte
 $issop = ($entry->entrykind ?? 'regular') === \local_monlaututoria\domain\entry_kind::SOP;
 
 $data = (object) [
+    'isgroup'              => $entry->groupsessionid !== null,
     'studentname'          => fullname($student),
     'studentfichaurl'      => (new moodle_url('/local/monlaututoria/student/view.php', ['id' => $entry->studentid]))->out(false),
     'tutorname'            => $tutor ? fullname($tutor) : '#' . $entry->tutorid,

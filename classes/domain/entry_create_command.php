@@ -56,7 +56,8 @@ final class entry_create_command {
         public readonly array $participants = [],
         public readonly bool $canoverridelock = false,
         public readonly string $entrykind = entry_kind::REGULAR,
-        public readonly ?string $recommendationsop = null
+        public readonly ?string $recommendationsop = null,
+        public readonly ?int $groupsessionid = null
     ) {
     }
 }

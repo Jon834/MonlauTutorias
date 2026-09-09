@@ -58,6 +58,18 @@ final class entry_edit_form extends \moodleform {
         $mform->addElement('static', 'studentname', get_string('assignment_col_student', 'local_monlaututoria'), $customdata['studentname']);
         $mform->addElement('static', 'entrydateformatted', get_string('entry_field_entrydate', 'local_monlaututoria'), $customdata['entrydateformatted']);
 
+        // Fase 16 — this entry belongs to a whole-class session: offer to apply
+        // the same edit to every other student's entry of that session.
+        if (!empty($customdata['group'])) {
+            $mform->addElement(
+                'advcheckbox',
+                'applytogroup',
+                get_string('entry_group_edit_scope', 'local_monlaututoria'),
+                get_string('entry_group_edit_scope_all', 'local_monlaututoria')
+            );
+            $mform->setDefault('applytogroup', 1);
+        }
+
         $mform->addElement(
             'select',
             'modalityid',

@@ -91,6 +91,7 @@ $reasonlinkrepository = new \local_monlaututoria\repository\entry_reason_reposit
 $currentreasonids = $reasonlinkrepository->get_for_entry($id);
 
 $issop = ($existing->entrykind ?? 'regular') === \local_monlaututoria\domain\entry_kind::SOP;
+$isgroup = !empty($existing->groupsessionid);
 
 $form = new \local_monlaututoria\form\entry_edit_form(null, [
     'modalities'         => $modalityoptions,
@@ -101,6 +102,7 @@ $form = new \local_monlaututoria\form\entry_edit_form(null, [
     'requirereason'      => $requirereason,
     'canupload'          => $canupload,
     'sop'                => $issop,
+    'group'              => $isgroup && !$issop,
 ]);
 
 $attachmentdraftitemid = null;
@@ -141,14 +143,25 @@ if ($form->is_cancelled()) {
     }
 
     $service = new \local_monlaututoria\service\entry_service($repository, null, $reasonlinkrepository);
-    $service->update(
-        $id,
-        $updatedata,
-        (int) $USER->id,
-        $showrestricted,
-        $data->reason ?? null,
-        array_map('intval', $data->reasonids ?? [])
-    );
+    if ($isgroup && !$issop && !empty($data->applytogroup)) {
+        $service->update_group_session(
+            $id,
+            $updatedata,
+            (int) $USER->id,
+            $showrestricted,
+            $data->reason ?? null,
+            array_map('intval', $data->reasonids ?? [])
+        );
+    } else {
+        $service->update(
+            $id,
+            $updatedata,
+            (int) $USER->id,
+            $showrestricted,
+            $data->reason ?? null,
+            array_map('intval', $data->reasonids ?? [])
+        );
+    }
 
     if ($canupload && !empty($data->attachments)) {
         // Fase 14 — "Recomendaciones SOP" files live in their own filearea.

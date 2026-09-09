@@ -1076,3 +1076,24 @@ $string['message_sopentry_body_html'] = '<p>El orientador SOP ha registrado una 
 // Fase 15 — firma interna "Built by IT MONLAU" en el pie de las páginas del plugin.
 $string['internalcredit'] = 'Built by';
 $string['internalcreditbrand'] = 'IT Monlau';
+
+// Fase 16 — tutorías de toda la clase ("grupales").
+$string['entry_group_title'] = 'Tutoría de toda la clase';
+$string['entry_group_help'] = 'Se registrará una tutoría para cada alumno marcado de la clase «{$a}». Cada alumno la verá como una tutoría normal.';
+$string['entry_group_register'] = 'Registrar la tutoría para la clase';
+$string['entry_group_register_cta'] = 'Tutoría de toda la clase';
+$string['entry_group_register_success'] = 'Tutoría grupal registrada para {$a} alumno(s).';
+$string['entry_group_no_classes'] = 'No tienes ninguna clase (cohorte) con alumnos asignados. Puedes registrar tutorías individuales desde la ficha de cada alumno.';
+$string['entry_group_pick_class_intro'] = 'Elige la clase con la que te has reunido.';
+$string['entry_group_pick_class_label'] = 'Clase';
+$string['entry_group_attendees'] = 'Asistentes';
+$string['entry_group_attendees_hint'] = 'Están todos marcados. Desmarca a quien no haya asistido: no se le registrará la tutoría.';
+$string['entry_group_badge'] = 'Grupal';
+$string['entry_group_detail_hint'] = 'Esta tutoría se registró con toda la clase a la vez.';
+$string['entry_group_edit_scope'] = 'Alcance del cambio';
+$string['entry_group_edit_scope_all'] = 'Aplicar también al resto de alumnos de esta tutoría grupal';
+$string['entry_group_annul_scope'] = 'Alcance de la anulación';
+$string['entry_group_annul_scope_all'] = 'Anular esta tutoría grupal para todos los alumnos';
+$string['error_group_no_students'] = 'Marca al menos a un alumno.';
+$string['error_group_student_not_assigned'] = 'Solo puedes registrar la tutoría para alumnos de los que eres tutor.';
+$string['error_entry_not_group'] = 'Esta tutoría no forma parte de una sesión grupal.';

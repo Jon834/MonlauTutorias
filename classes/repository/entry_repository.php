@@ -64,6 +64,7 @@ final class entry_repository {
         $record->noterestricted = $data->noterestricted ?? null;
         $record->entrykind = $data->entrykind ?? \local_monlaututoria\domain\entry_kind::REGULAR;
         $record->recommendationsop = $data->recommendationsop ?? null;
+        $record->groupsessionid = !empty($data->groupsessionid) ? (int) $data->groupsessionid : null;
         $record->status = entry_status::ACTIVE;
         $record->nextfollowupdate = isset($data->nextfollowupdate) ? (int) $data->nextfollowupdate : null;
         $record->createdby = (int) $data->createdby;
@@ -98,6 +99,34 @@ final class entry_repository {
         }
 
         return $DB->get_records_list(self::TABLE, 'id', array_unique(array_map('intval', $ids)));
+    }
+
+    /**
+     * Fase 16 — the next free group-session identifier. A plain
+     * MAX(groupsessionid)+1 over this table: the number only has to be unique
+     * among tutoring entries, and entry_service::create_group_session()
+     * allocates it inside the same transaction that inserts the sibling rows,
+     * so two concurrent whole-class sessions cannot land on the same value.
+     *
+     * @return int
+     */
+    public function next_group_session_id(): int {
+        global $DB;
+
+        return ((int) $DB->get_field_sql('SELECT MAX(groupsessionid) FROM {' . self::TABLE . '}')) + 1;
+    }
+
+    /**
+     * Fase 16 — every entry belonging to one whole-class tutoring session,
+     * regardless of status, oldest first.
+     *
+     * @param int $groupsessionid
+     * @return \stdClass[] keyed by id
+     */
+    public function find_by_group_session(int $groupsessionid): array {
+        global $DB;
+
+        return $DB->get_records(self::TABLE, ['groupsessionid' => $groupsessionid], 'id ASC');
     }
 
     /**

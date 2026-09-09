@@ -48,7 +48,8 @@ final class entry {
         public readonly int $timecreated,
         public readonly int $timemodified,
         public readonly string $entrykind = entry_kind::REGULAR,
-        public readonly ?string $recommendationsop = null
+        public readonly ?string $recommendationsop = null,
+        public readonly ?int $groupsessionid = null
     ) {
     }
 
@@ -77,7 +78,8 @@ final class entry {
             (int) ($record->timecreated ?? 0),
             (int) ($record->timemodified ?? 0),
             $record->entrykind ?? entry_kind::REGULAR,
-            $record->recommendationsop ?? null
+            $record->recommendationsop ?? null,
+            isset($record->groupsessionid) ? (int) $record->groupsessionid : null
         );
     }
 }
