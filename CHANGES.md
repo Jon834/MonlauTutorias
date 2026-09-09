@@ -1,5 +1,11 @@
 # Changelog — local_monlaututoria
 
+## 0.16.1 — 2026-09-09
+
+- **Asignación por cohorte**: el selector de cohorte pasa de `<select>` a **buscador con autocompletado** (se puede escribir para filtrar). En un despliegue real la lista de cohortes visibles es larga (una por grupo-clase) y costaba encontrar la correcta. Solo `classes/form/cohort_assignment_create_form.php`; `version.php` → `2026091731` / `0.16.1`.
+
+---
+
 ## 0.16.0 — 2026-09-09
 
 **Tutorías de toda la clase ("grupales").**

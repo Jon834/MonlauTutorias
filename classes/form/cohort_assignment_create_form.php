@@ -55,8 +55,16 @@ final class cohort_assignment_create_form extends \moodleform {
             },
         ];
 
+        // Searchable single-select: on a real deployment the visible-cohort
+        // list is long (one per class group), so a plain <select> is hard to
+        // scan — the autocomplete element filters as the user types, with no
+        // AJAX needed for a static options array.
         $mform->addElement(
-            'select', 'cohortid', get_string('cohort_assignment_field_cohort', 'local_monlaututoria'), $customdata['cohorts']
+            'autocomplete',
+            'cohortid',
+            get_string('cohort_assignment_field_cohort', 'local_monlaututoria'),
+            $customdata['cohorts'],
+            ['multiple' => false, 'placeholder' => get_string('search')]
         );
         $mform->setType('cohortid', PARAM_INT);
         $mform->addRule('cohortid', get_string('required'), 'required', null, 'client');
