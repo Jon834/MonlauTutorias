@@ -54,6 +54,7 @@ final class student_summary_service {
     public function get_summary(int $studentid, int $academicyearid): student_summary {
         $primary = $this->repository->find_active_primary($studentid, $academicyearid);
         $cotutors = array_values($this->repository->find_active_cotutors($studentid, $academicyearid));
+        $secondtutors = array_values($this->repository->find_active_second_tutors($studentid, $academicyearid));
 
         $yearrows = $this->repository->find_by_student($studentid, $academicyearid);
 
@@ -67,6 +68,6 @@ final class student_summary_service {
             static fn (\stdClass $row) => $row->status === assignment_status::ACTIVE && (int) $row->timestart > $now
         ));
 
-        return new student_summary($studentid, $academicyearid, $primary, $cotutors, $last, $upcoming);
+        return new student_summary($studentid, $academicyearid, $primary, $cotutors, $last, $upcoming, $secondtutors);
     }
 }

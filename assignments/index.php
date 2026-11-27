@@ -172,8 +172,9 @@ $dateformat = get_string('strftimedatefullshort', 'langconfig');
 $canmanageassignments = has_capability('local/monlaututoria:manageassignments', $context);
 $canmanageclosed = has_capability('local/monlaututoria:manageclosedassignments', $context);
 $canassignstudents = has_capability('local/monlaututoria:assignstudents', $context);
-$canreassignstudents = has_any_capability(['local/monlaututoria:reassignstudents', 'local/monlaututoria:manageassignments'], $context)
-    && \local_monlaututoria\feature::enabled(\local_monlaututoria\feature::COTUTORS);
+// Reassignment is core (a student can change primary tutor mid-year), so it
+// does not depend on the COTUTORS feature: simple mode hides co-tutors only.
+$canreassignstudents = has_any_capability(['local/monlaututoria:reassignstudents', 'local/monlaututoria:manageassignments'], $context);
 
 $rows = [];
 foreach ($records as $record) {

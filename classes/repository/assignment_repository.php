@@ -306,8 +306,9 @@ class assignment_repository {
 
     /**
      * Whether $tutorid is currently ("vigente") the primary tutor or co-tutor
-     * of $studentid. Other assignment types (support/orientation/other) do
-     * not count, by design (see docs/seguridad-permisos.md).
+     * (co_tutor or second_tutor) of $studentid. Other assignment types
+     * (support/orientation/other) do not count, by design (see
+     * docs/seguridad-permisos.md).
      *
      * @param int $tutorid
      * @param int $studentid
@@ -325,7 +326,7 @@ class assignment_repository {
 
         $now = $now ?? time();
         [$typesql, $typeparams] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR],
+            assignment_type::ACCESS_TYPES,
             SQL_PARAMS_NAMED,
             'type'
         );
@@ -362,7 +363,7 @@ class assignment_repository {
 
         $now = $now ?? time();
         [$typesql, $typeparams] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR],
+            assignment_type::ACCESS_TYPES,
             SQL_PARAMS_NAMED,
             'type'
         );
@@ -396,7 +397,7 @@ class assignment_repository {
 
         $now = $now ?? time();
         [$typesql, $typeparams] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR], SQL_PARAMS_NAMED, 'type'
+            assignment_type::ACCESS_TYPES, SQL_PARAMS_NAMED, 'type'
         );
         $params = array_merge(
             ['academicyearid' => $academicyearid, 'status' => assignment_status::ACTIVE, 'now1' => $now, 'now2' => $now],
@@ -481,6 +482,43 @@ class assignment_repository {
     }
 
     /**
+     * Whether $tutorid currently ("vigente") records regular tutorías for
+     * $studentid: the primary tutor or a regular co-tutor (second_tutor).
+     * Not the SOP tutor (co_tutor), who uses the SOP form instead.
+     *
+     * @param int $tutorid
+     * @param int $studentid
+     * @param int|null $academicyearid
+     * @param int|null $now
+     * @return bool
+     */
+    public function is_current_regular_tutor_of_student(
+        int $tutorid,
+        int $studentid,
+        ?int $academicyearid = null,
+        ?int $now = null
+    ): bool {
+        global $DB;
+
+        $now = $now ?? time();
+        [$typesql, $typeparams] = $DB->get_in_or_equal(
+            [assignment_type::PRIMARY, assignment_type::SECOND_TUTOR], SQL_PARAMS_NAMED, 'type'
+        );
+        $params = array_merge(
+            ['tutorid' => $tutorid, 'studentid' => $studentid, 'status' => assignment_status::ACTIVE, 'now1' => $now, 'now2' => $now],
+            $typeparams
+        );
+        $sql = 'tutorid = :tutorid AND studentid = :studentid AND status = :status '
+            . "AND assignmenttype $typesql AND timestart <= :now1 AND (timeend IS NULL OR timeend > :now2)";
+        if ($academicyearid !== null) {
+            $sql .= ' AND academicyearid = :academicyearid';
+            $params['academicyearid'] = $academicyearid;
+        }
+
+        return $DB->record_exists_select(self::TABLE, $sql, $params);
+    }
+
+    /**
      * Whether $tutorid is currently ("vigente") a CO-TUTOR of $studentid —
      * fase 14, the check behind "is this user the student's SOP tutor".
      *
@@ -555,7 +593,7 @@ class assignment_repository {
         global $DB;
 
         [$typesql, $typeparams] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR],
+            assignment_type::ACCESS_TYPES,
             SQL_PARAMS_NAMED,
             'type'
         );
@@ -581,7 +619,7 @@ class assignment_repository {
 
         $now = $now ?? time();
         [$typesql, $typeparams] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR],
+            assignment_type::ACCESS_TYPES,
             SQL_PARAMS_NAMED,
             'type'
         );
@@ -600,7 +638,7 @@ class assignment_repository {
 
         // ...minus the ones they still currently have.
         [$typesql2, $typeparams2] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR],
+            assignment_type::ACCESS_TYPES,
             SQL_PARAMS_NAMED,
             'ctype'
         );
@@ -636,7 +674,7 @@ class assignment_repository {
         global $DB;
 
         [$typesql, $typeparams] = $DB->get_in_or_equal(
-            [assignment_type::PRIMARY, assignment_type::CO_TUTOR],
+            assignment_type::ACCESS_TYPES,
             SQL_PARAMS_NAMED,
             'type'
         );
@@ -735,6 +773,24 @@ class assignment_repository {
     }
 
     /**
+     * Active regular co-tutor (second_tutor) rows of a student.
+     *
+     * @param int $studentid
+     * @param int $academicyearid
+     * @return \stdClass[]
+     */
+    public function find_active_second_tutors(int $studentid, int $academicyearid): array {
+        global $DB;
+
+        return $DB->get_records(self::TABLE, [
+            'studentid'      => $studentid,
+            'academicyearid' => $academicyearid,
+            'status'         => assignment_status::ACTIVE,
+            'assignmenttype' => assignment_type::SECOND_TUTOR,
+        ]);
+    }
+
+    /**
      * All primary-type rows (any status) for a batch of students within one
      * academic year, in a single query — used by unassigned_students_service
      * to classify primary-tutor coverage without querying per student.
@@ -770,6 +826,45 @@ class assignment_repository {
             . 'AND (timeend IS NULL OR timeend > :now2)';
 
         return $DB->get_records_select(self::TABLE, $sql, $params, 'studentid ASC, id ASC');
+    }
+
+    /**
+     * Current (vigente) rows that make $tutorid one of a student's regular
+     * tutors in the academic year: primary (isprimary=1) or second_tutor.
+     * One row per student (a primary row wins over a second_tutor one). For
+     * the tutor's own panel roster and the "Registrar tutoría" student picker.
+     *
+     * @param int $tutorid
+     * @param int $academicyearid
+     * @param int|null $now defaults to time(), injectable for tests
+     * @return \stdClass[] ordered by studentid
+     */
+    public function find_current_regular_by_tutor(int $tutorid, int $academicyearid, ?int $now = null): array {
+        global $DB;
+
+        $now = $now ?? time();
+        $params = [
+            'tutorid' => $tutorid,
+            'academicyearid' => $academicyearid,
+            'primarytype' => assignment_type::PRIMARY,
+            'secondtype' => assignment_type::SECOND_TUTOR,
+            'status' => assignment_status::ACTIVE,
+            'now1' => $now,
+            'now2' => $now,
+        ];
+        $sql = 'tutorid = :tutorid AND academicyearid = :academicyearid '
+            . 'AND ((assignmenttype = :primarytype AND isprimary = 1) OR assignmenttype = :secondtype) '
+            . 'AND status = :status AND timestart <= :now1 AND (timeend IS NULL OR timeend > :now2)';
+
+        $bystudent = [];
+        foreach ($DB->get_records_select(self::TABLE, $sql, $params, 'studentid ASC, id ASC') as $row) {
+            $studentid = (int) $row->studentid;
+            if (!isset($bystudent[$studentid]) || $row->assignmenttype === assignment_type::PRIMARY) {
+                $bystudent[$studentid] = $row;
+            }
+        }
+
+        return $bystudent;
     }
 
     public function find_primary_rows_for_students(array $studentids, int $academicyearid): array {
@@ -917,7 +1012,11 @@ class assignment_repository {
      * @param int|null $academicyearid
      * @return \stdClass[]
      */
-    public function get_cotutors_for_students(array $studentids, ?int $academicyearid = null): array {
+    public function get_cotutors_for_students(
+        array $studentids,
+        ?int $academicyearid = null,
+        string $assignmenttype = assignment_type::CO_TUTOR
+    ): array {
         global $DB;
 
         if (empty($studentids)) {
@@ -927,7 +1026,7 @@ class assignment_repository {
         [$insql, $inparams] = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'student');
         $params = array_merge(
             $inparams,
-            ['status' => assignment_status::ACTIVE, 'assignmenttype' => assignment_type::CO_TUTOR]
+            ['status' => assignment_status::ACTIVE, 'assignmenttype' => $assignmenttype]
         );
         $sql = "studentid $insql AND status = :status AND assignmenttype = :assignmenttype";
 

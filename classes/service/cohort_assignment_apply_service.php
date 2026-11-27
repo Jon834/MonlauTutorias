@@ -241,7 +241,7 @@ final class cohort_assignment_apply_service {
                 'tutorid'        => $command->cotutorid,
                 'academicyearid' => $command->academicyearid,
                 'cohortid'       => $command->cohortid,
-                'assignmenttype' => assignment_type::CO_TUTOR,
+                'assignmenttype' => $command->cotutortype,
                 'isprimary'      => false,
                 'timestart'      => $command->timestart ?? time(),
                 'timeend'        => $command->timeend,

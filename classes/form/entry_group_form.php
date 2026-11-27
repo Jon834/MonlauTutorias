@@ -71,7 +71,6 @@ final class entry_group_form extends \moodleform {
 
         $mform->addElement('textarea', 'contentvisible', get_string('entry_field_contentvisible', 'local_monlaututoria'));
         $mform->setType('contentvisible', PARAM_TEXT);
-        $mform->addRule('contentvisible', get_string('required'), 'required', null, 'client');
 
         $mform->addElement('textarea', 'noteinternal', get_string('entry_field_noteinternal', 'local_monlaututoria'));
         $mform->setType('noteinternal', PARAM_TEXT);

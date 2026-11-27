@@ -26,8 +26,11 @@ require(__DIR__ . '/../../../config.php');
 
 require_login();
 $context = context_system::instance();
-\local_monlaututoria\feature::require_enabled(\local_monlaututoria\feature::COTUTORS);
 
+// Reassigning the primary tutor is core: a student can change tutor in the
+// middle of the academic year, so this page is deliberately NOT gated by the
+// COTUTORS feature (which simple mode hides). Co-tutor management inside the
+// form still is - see $showcotutors below.
 $id = required_param('id', PARAM_INT);
 
 $repository = new \local_monlaututoria\repository\assignment_repository();
@@ -67,12 +70,18 @@ $dateformat = get_string('strftimedatefullshort', 'langconfig');
 $summarylines = [
     get_string('assignment_col_student', 'local_monlaututoria') . ': ' . ($student ? fullname($student) : '#' . $existing->studentid),
     get_string('assignment_col_tutor', 'local_monlaututoria') . ': ' . ($currenttutor ? fullname($currenttutor) : '#' . $existing->tutorid),
-    get_string('assignment_col_academicyear', 'local_monlaututoria') . ': ' . ($academicyear ? format_string($academicyear->name) : '—'),
+    get_string('assignment_col_academicyear', 'local_monlaututoria') . ': ' . ($academicyear ? format_string($academicyear->name) : 'â€”'),
     get_string('assignment_col_timestart', 'local_monlaututoria') . ': ' . userdate($existing->timestart, $dateformat),
 ];
 $summaryhtml = html_writer::alist(array_map('s', $summarylines));
 
-$cotutors = $repository->find_active_cotutors((int) $existing->studentid, (int) $existing->academicyearid);
+// Co-tutors are an advanced feature: when they are hidden (simple mode) the
+// checkbox and the warning disappear and the active co-tutors are always kept,
+// so a reassignment never closes rows the user cannot see.
+$showcotutors = \local_monlaututoria\feature::enabled(\local_monlaututoria\feature::COTUTORS);
+$cotutors = $showcotutors
+    ? $repository->find_active_cotutors((int) $existing->studentid, (int) $existing->academicyearid)
+    : [];
 $warninghtml = html_writer::div(get_string('warning_assignment_reassign', 'local_monlaututoria'), 'alert alert-warning');
 if (!empty($cotutors)) {
     $warninghtml .= html_writer::div(
@@ -84,6 +93,7 @@ if (!empty($cotutors)) {
 $form = new \local_monlaututoria\form\assignment_reassign_form(null, [
     'summaryhtml' => $summaryhtml,
     'warninghtml' => $warninghtml,
+    'showcotutors' => $showcotutors,
 ]);
 $form->set_data((object) [
     'id' => $id,
@@ -101,6 +111,10 @@ if ($form->is_cancelled()) {
     $service = new \local_monlaututoria\service\assignment_service($repository);
     $canoverridelock = has_capability('local/monlaututoria:overridelock', $context);
 
+    // With co-tutor options hidden the active co-tutors are always kept: the
+    // command must not close rows the form never offered.
+    $keepcotutors = $showcotutors ? !empty($data->keepcotutors) : true;
+
     $result = $service->reassign_primary_tutor(
         new \local_monlaututoria\domain\reassign_assignment_command(
             (int) $existing->studentid,
@@ -108,7 +122,7 @@ if ($form->is_cancelled()) {
             (int) $existing->academicyearid,
             $data->reassignreason,
             (int) $data->effectivedate,
-            !empty($data->keepcotutors),
+            $keepcotutors,
             false,
             $canoverridelock
         ),

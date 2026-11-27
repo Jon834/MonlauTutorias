@@ -130,6 +130,90 @@ final class cohort_assignment_apply_service_test extends \advanced_testcase {
         $this->assertSame(assignment_type::CO_TUTOR, $cotutorrow->assignmenttype);
     }
 
+    public function test_apply_cotutor_only_leaves_existing_primary_untouched(): void {
+        $this->resetAfterTest();
+
+        $cohort = $this->getDataGenerator()->create_cohort();
+        $student = $this->getDataGenerator()->create_user();
+        $primarytutor = $this->getDataGenerator()->create_user();
+        $cotutor = $this->getDataGenerator()->create_user();
+        cohort_add_member($cohort->id, $student->id);
+        $academicyearid = $this->create_academic_year();
+        $primaryid = $this->create_row($student->id, $primarytutor->id, $academicyearid);
+
+        // primarytutorid = 0: co-tutor only.
+        $preview = (new cohort_assignment_preview_service())->preview(
+            new cohort_assignment_command(
+                $cohort->id, $academicyearid, 0, cohort_sync_mode::ADD_ONLY, $cotutor->id,
+                null, null, false, false, false, assignment_type::SECOND_TUTOR
+            ),
+            get_admin()->id
+        );
+        $this->assertSame(0, $preview->summary->tocreatecount);
+        $this->assertSame(1, $preview->summary->tocreatecotutorcount);
+
+        $result = (new cohort_assignment_apply_service())->apply($preview->operationuuid, get_admin()->id);
+
+        $row = reset($result->rows);
+        $this->assertSame(cohort_assignment_action::NO_CHANGE, $row->outcome);
+        $this->assertSame(cohort_assignment_action::CREATE_COTUTOR, $row->cotutoroutcome);
+
+        $repository = new assignment_repository();
+        $this->assertSame(assignment_status::ACTIVE, $repository->get($primaryid)->status);
+        $this->assertSame((int) $primarytutor->id, (int) $repository->find_active_primary($student->id, $academicyearid)->tutorid);
+        $this->assertSame(assignment_type::SECOND_TUTOR, $repository->get($row->cotutorassignmentid)->assignmenttype);
+    }
+
+    public function test_preview_cotutor_only_rejects_modes_that_need_a_primary_tutor(): void {
+        $this->resetAfterTest();
+
+        $cohort = $this->getDataGenerator()->create_cohort();
+        $cotutor = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('error_cohort_mode_requires_primary', 'local_monlaututoria'));
+        (new cohort_assignment_preview_service())->preview(
+            new cohort_assignment_command(
+                $cohort->id, $academicyearid, 0, cohort_sync_mode::REPLACE_PRIMARY, $cotutor->id
+            ),
+            get_admin()->id
+        );
+    }
+
+    public function test_apply_creates_regular_cotutor_when_type_is_second_tutor(): void {
+        $this->resetAfterTest();
+
+        $cohort = $this->getDataGenerator()->create_cohort();
+        $student = $this->getDataGenerator()->create_user();
+        $tutor = $this->getDataGenerator()->create_user();
+        $cotutor = $this->getDataGenerator()->create_user();
+        cohort_add_member($cohort->id, $student->id);
+        $academicyearid = $this->create_academic_year();
+
+        // An existing SOP co-tutor (co_tutor) with the same person must not
+        // count as "already has this co-tutor" for a second_tutor operation.
+        $this->create_row($student->id, $cotutor->id, $academicyearid, ['assignmenttype' => assignment_type::CO_TUTOR, 'isprimary' => 0]);
+
+        $previewservice = new cohort_assignment_preview_service();
+        $preview = $previewservice->preview(
+            new cohort_assignment_command(
+                $cohort->id, $academicyearid, $tutor->id, cohort_sync_mode::ADD_ONLY, $cotutor->id,
+                null, null, false, false, false, assignment_type::SECOND_TUTOR
+            ),
+            get_admin()->id
+        );
+
+        $result = (new cohort_assignment_apply_service())->apply($preview->operationuuid, get_admin()->id);
+
+        $row = reset($result->rows);
+        $this->assertSame(cohort_assignment_action::CREATE_COTUTOR, $row->cotutoroutcome);
+        $cotutorrow = (new assignment_repository())->get($row->cotutorassignmentid);
+        $this->assertSame((int) $cotutor->id, (int) $cotutorrow->tutorid);
+        $this->assertSame(assignment_type::SECOND_TUTOR, $cotutorrow->assignmenttype);
+        $this->assertSame(0, (int) $cotutorrow->isprimary);
+    }
+
     public function test_apply_reassigns_when_mode_is_replace_primary(): void {
         $this->resetAfterTest();
 

@@ -336,7 +336,17 @@ $string['cohort_assignment_intro'] = 'Tria una cohort, un curs acadèmic i un tu
 
 $string['cohort_assignment_field_cohort'] = 'Cohort';
 $string['cohort_assignment_field_primarytutor'] = 'Tutor principal';
+$string['cohort_assignment_field_primarytutor_help'] = 'Deixa-ho buit per afegir només el cotutor o orientador SOP a una cohort que ja té tutor principal: el tutor principal de cada alumne no es toca.';
+$string['cohort_assignment_field_cotutorperson'] = 'Persona';
+$string['error_cohort_primary_or_cotutor_required'] = 'Tria un tutor principal, un cotutor o tots dos.';
+$string['error_cohort_mode_requires_primary'] = 'Sense tutor principal només es pot fer servir «Només previsualitzar» o «Afegir assignacions».';
 $string['cohort_assignment_field_cotutor'] = 'Cotutor (opcional)';
+$string['assignmenttype_second_tutor'] = 'Cotutor';
+$string['assignmenttype_second_tutor_full'] = 'Cotutor (mode simple)';
+$string['cohort_assignment_field_cotutortype'] = 'Cotutor o orientador SOP';
+$string['cohort_assignment_cotutortype_none'] = 'Cap';
+$string['student_field_secondtutors'] = 'Cotutors';
+$string['student_summary_no_secondtutors'] = 'Sense cotutor';
 $string['cohort_assignment_field_mode'] = 'Mode de sincronització';
 $string['cohort_assignment_field_mode_help'] = 'Afegir assignacions: crea tutories per als alumnes que encara no en tenen, sense tocar les existents. Afegir i tancar absents: a més tanca les assignacions dels alumnes que ja no són a la cohort. Reemplaçar tutor principal: reassigna a un nou tutor els alumnes que ja en tenien un (l\'acció de més impacte). Només previsualitzar: mostra el resultat sense poder confirmar-lo.';
 $string['cohort_assignment_field_includesuspended'] = 'Incloure alumnes amb el compte suspès';

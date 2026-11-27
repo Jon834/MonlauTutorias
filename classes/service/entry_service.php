@@ -193,7 +193,8 @@ final class entry_service {
      * $template carries the shared fields (tutorid, academicyearid, entrydate,
      * modalityid, contentvisible, noteinternal, reasonids); its studentid is
      * ignored. Every student in $studentids must be one the recording tutor is
-     * currently the primary tutor of, or coordination — enforced per student,
+     * currently the primary tutor or regular co-tutor (second_tutor) of, or
+     * coordination — enforced per student,
      * so a tampered checkbox for an unrelated student is rejected outright.
      *
      * @param int[] $studentids the attending students (absentees already removed)
@@ -228,7 +229,7 @@ final class entry_service {
             }
             $this->assignmentservice->validate_user($studentid, 'error_assignment_invalid_student');
             if (!$iscoordination
-                && !$assignmentrepo->is_current_primary_of_student(
+                && !$assignmentrepo->is_current_regular_tutor_of_student(
                     (int) $template->tutorid, $studentid, (int) $template->academicyearid
                 )) {
                 throw new \moodle_exception('error_group_student_not_assigned', 'local_monlaututoria');

@@ -74,8 +74,9 @@ Feature: Quick tutoring entry registration (phase 5.2)
     When I am on "local/monlaututoria/entries/create.php?studentid=3&academicyearid=1" logged in as "tutor1"
     Then I should see "You do not have access to this student's tutoring data."
 
-  Scenario: The shared comment is required
+  Scenario: The shared comment is optional
     Given I am on "local/monlaututoria/entries/create.php?studentid=2&academicyearid=1" logged in as "tutor1"
+    And I set the field "Modalidad" to "Presencial"
     And I set the field "Motivo" to "Seguimiento"
     When I press "Registrar tutoría"
-    Then I should see "Required"
+    Then I should see "Tutoría registrada correctamente."

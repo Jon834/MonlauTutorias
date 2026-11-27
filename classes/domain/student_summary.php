@@ -38,6 +38,7 @@ final class student_summary {
      * @param \stdClass|null $lastassignment raw local_tut_assignment record with the latest timestart
      *                                       in this academic year, of any type/status, or null if none
      * @param \stdClass[] $upcomingassignments active rows not yet "vigente" (timestart in the future)
+     * @param \stdClass[] $secondtutorassignments active regular co-tutor (second_tutor) rows
      */
     public function __construct(
         public readonly int $studentid,
@@ -45,7 +46,8 @@ final class student_summary {
         public readonly ?\stdClass $primaryassignment,
         public readonly array $cotutorassignments,
         public readonly ?\stdClass $lastassignment,
-        public readonly array $upcomingassignments
+        public readonly array $upcomingassignments,
+        public readonly array $secondtutorassignments = []
     ) {
     }
 }

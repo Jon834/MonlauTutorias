@@ -94,10 +94,23 @@ foreach ($academicyearrepository->get_all() as $year) {
 $previewservice = new \local_monlaututoria\service\cohort_assignment_preview_service();
 $applyservice = new \local_monlaututoria\service\cohort_assignment_apply_service();
 
+// Fase 14 — members of the configured "Orientadores SOP" cohort, offered as
+// the co-tutor dropdown in simple mode (same source as assignments/create.php).
+$soporientators = [];
+$sopcohortid = (int) get_config('local_monlaututoria', 'sopcohort');
+if (\local_monlaututoria\feature::simple_mode() && $sopcohortid > 0) {
+    foreach ((new \local_monlaututoria\repository\cohort_membership_repository())->get_members([$sopcohortid]) as $member) {
+        if (empty($member->deleted)) {
+            $soporientators[(int) $member->id] = fullname($member);
+        }
+    }
+}
+
 $createform = new \local_monlaututoria\form\cohort_assignment_create_form(null, [
-    'cohorts'       => $cohortoptions,
-    'academicyears' => $academicyearoptions,
-    'modeoptions'   => $modeoptions,
+    'cohorts'        => $cohortoptions,
+    'academicyears'  => $academicyearoptions,
+    'modeoptions'    => $modeoptions,
+    'soporientators' => $soporientators,
 ]);
 
 $preview = null;
@@ -125,17 +138,33 @@ if ($postedapplyuuid !== '') {
         throw new \moodle_exception('error_cohort_mode_invalid', 'local_monlaututoria');
     }
 
+    // Fase 14 — in simple mode "cotutortype" says which kind of co-tutor (if
+    // any) was picked; the SOP tutor may come from the soptutorid dropdown.
+    $cotutortype = \local_monlaututoria\domain\assignment_type::CO_TUTOR;
+    $cotutorid = !empty($createdata->cotutorid) ? (int) $createdata->cotutorid : null;
+    if (property_exists($createdata, 'cotutortype')) {
+        if ($createdata->cotutortype === '') {
+            $cotutorid = null;
+        } else {
+            $cotutortype = $createdata->cotutortype;
+            if ($cotutortype === \local_monlaututoria\domain\assignment_type::CO_TUTOR && !empty($soporientators)) {
+                $cotutorid = !empty($createdata->soptutorid) ? (int) $createdata->soptutorid : null;
+            }
+        }
+    }
+
     $command = new \local_monlaututoria\domain\cohort_assignment_command(
         (int) $createdata->cohortid,
         (int) $createdata->academicyearid,
         (int) $createdata->primarytutorid,
         $createdata->mode,
-        !empty($createdata->cotutorid) ? (int) $createdata->cotutorid : null,
+        $cotutorid,
         !empty($createdata->timestart) ? (int) $createdata->timestart : null,
         !empty($createdata->timeend) ? (int) $createdata->timeend : null,
         !empty($createdata->includesuspended),
         !empty($createdata->allowsuspendedtutor),
-        $canoverridelock
+        $canoverridelock,
+        $cotutortype
     );
 
     $preview = $previewservice->preview($command, (int) $USER->id);

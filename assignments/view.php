@@ -85,8 +85,9 @@ $isactive = $assignment->status === \local_monlaututoria\domain\assignment_statu
 $canedit = $canmanageassignments && ($isactive || $canmanageclosed);
 $canclose = $canmanageassignments && $isactive
     && $assignment->assignmenttype !== \local_monlaututoria\domain\assignment_type::CO_TUTOR;
+// Reassignment is core, not gated by COTUTORS: simple mode hides co-tutors
+// only, and a primary tutor may need to change in the middle of the year.
 $canreassign = has_any_capability(['local/monlaututoria:reassignstudents', 'local/monlaututoria:manageassignments'], $context)
-    && \local_monlaututoria\feature::enabled(\local_monlaututoria\feature::COTUTORS)
     && $isactive
     && $assignment->assignmenttype === \local_monlaututoria\domain\assignment_type::PRIMARY
     && !empty($assignment->isprimary);

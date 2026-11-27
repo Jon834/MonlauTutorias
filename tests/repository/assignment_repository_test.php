@@ -266,6 +266,83 @@ final class assignment_repository_test extends \advanced_testcase {
         $this->assertFalse($repository->is_current_tutor_of_student($tutor->id, $student->id, $academicyearid));
     }
 
+    public function test_second_tutor_counts_as_regular_tutor_but_not_sop_or_primary(): void {
+        $this->resetAfterTest();
+
+        $student = $this->getDataGenerator()->create_user();
+        $tutor = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+
+        $repository = new assignment_repository();
+        $repository->create((object) [
+            'studentid' => $student->id, 'tutorid' => $tutor->id,
+            'academicyearid' => $academicyearid, 'assignmenttype' => 'second_tutor',
+            'timestart' => time() - 10, 'createdby' => get_admin()->id,
+        ]);
+
+        $this->assertTrue($repository->is_current_tutor_of_student($tutor->id, $student->id, $academicyearid));
+        $this->assertTrue($repository->is_current_regular_tutor_of_student($tutor->id, $student->id, $academicyearid));
+        $this->assertTrue($repository->has_any_current_tutoring($tutor->id, $academicyearid));
+        $this->assertFalse($repository->is_current_primary_of_student($tutor->id, $student->id, $academicyearid));
+        $this->assertFalse($repository->is_current_cotutor_of_student($tutor->id, $student->id, $academicyearid));
+        $this->assertNull($repository->find_active_primary($student->id, $academicyearid));
+        $this->assertCount(1, $repository->find_active_second_tutors($student->id, $academicyearid));
+        $this->assertCount(0, $repository->find_active_cotutors($student->id, $academicyearid));
+    }
+
+    public function test_sop_cotutor_is_not_a_regular_tutor(): void {
+        $this->resetAfterTest();
+
+        $student = $this->getDataGenerator()->create_user();
+        $tutor = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+
+        $repository = new assignment_repository();
+        $repository->create((object) [
+            'studentid' => $student->id, 'tutorid' => $tutor->id,
+            'academicyearid' => $academicyearid, 'assignmenttype' => 'co_tutor',
+            'timestart' => time() - 10, 'createdby' => get_admin()->id,
+        ]);
+
+        $this->assertFalse($repository->is_current_regular_tutor_of_student($tutor->id, $student->id, $academicyearid));
+        $this->assertSame([], $repository->find_current_regular_by_tutor($tutor->id, $academicyearid));
+    }
+
+    public function test_find_current_regular_by_tutor_merges_primary_and_second_tutor_once_per_student(): void {
+        $this->resetAfterTest();
+
+        $studenta = $this->getDataGenerator()->create_user();
+        $studentb = $this->getDataGenerator()->create_user();
+        $studentc = $this->getDataGenerator()->create_user();
+        $tutor = $this->getDataGenerator()->create_user();
+        $academicyearid = $this->create_academic_year();
+        $past = time() - 10;
+
+        $repository = new assignment_repository();
+        $repository->create((object) [
+            'studentid' => $studenta->id, 'tutorid' => $tutor->id, 'academicyearid' => $academicyearid,
+            'assignmenttype' => 'primary', 'isprimary' => true, 'timestart' => $past, 'createdby' => get_admin()->id,
+        ]);
+        $repository->create((object) [
+            'studentid' => $studenta->id, 'tutorid' => $tutor->id, 'academicyearid' => $academicyearid,
+            'assignmenttype' => 'second_tutor', 'timestart' => $past, 'createdby' => get_admin()->id,
+        ]);
+        $repository->create((object) [
+            'studentid' => $studentb->id, 'tutorid' => $tutor->id, 'academicyearid' => $academicyearid,
+            'assignmenttype' => 'second_tutor', 'timestart' => $past, 'createdby' => get_admin()->id,
+        ]);
+        $repository->create((object) [
+            'studentid' => $studentc->id, 'tutorid' => $tutor->id, 'academicyearid' => $academicyearid,
+            'assignmenttype' => 'support', 'timestart' => $past, 'createdby' => get_admin()->id,
+        ]);
+
+        $rows = $repository->find_current_regular_by_tutor($tutor->id, $academicyearid);
+
+        $this->assertEqualsCanonicalizing([(int) $studenta->id, (int) $studentb->id], array_keys($rows));
+        $this->assertSame('primary', $rows[(int) $studenta->id]->assignmenttype);
+        $this->assertSame('second_tutor', $rows[(int) $studentb->id]->assignmenttype);
+    }
+
     public function test_has_historical_relationship(): void {
         $this->resetAfterTest();
 

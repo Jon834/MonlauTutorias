@@ -1207,6 +1207,9 @@ final class renderer extends \plugin_renderer_base {
         foreach ($summary->cotutorassignments as $row) {
             $tutorids[] = (int) $row->tutorid;
         }
+        foreach ($summary->secondtutorassignments as $row) {
+            $tutorids[] = (int) $row->tutorid;
+        }
         if ($summary->lastassignment !== null) {
             $tutorids[] = (int) $summary->lastassignment->tutorid;
         }
@@ -1230,6 +1233,15 @@ final class renderer extends \plugin_renderer_base {
         foreach ($summary->cotutorassignments as $row) {
             $tutor = $tutors[(int) $row->tutorid] ?? null;
             $cotutors[] = [
+                'name' => $tutor ? fullname($tutor) : '#' . $row->tutorid,
+                'url'  => (new \moodle_url('/local/monlaututoria/assignments/view.php', ['id' => $row->id]))->out(false),
+            ];
+        }
+
+        $secondtutors = [];
+        foreach ($summary->secondtutorassignments as $row) {
+            $tutor = $tutors[(int) $row->tutorid] ?? null;
+            $secondtutors[] = [
                 'name' => $tutor ? fullname($tutor) : '#' . $row->tutorid,
                 'url'  => (new \moodle_url('/local/monlaututoria/assignments/view.php', ['id' => $row->id]))->out(false),
             ];
@@ -1276,6 +1288,11 @@ final class renderer extends \plugin_renderer_base {
                 \local_monlaututoria\feature::simple_mode() ? 'student_summary_no_sop' : 'student_summary_no_cotutors',
                 'local_monlaututoria'
             ),
+            // Regular co-tutors (second_tutor) are a simple-mode type; in full
+            // mode the row only appears if such assignments exist.
+            'showsecondtutors'  => \local_monlaututoria\feature::simple_mode() || !empty($secondtutors),
+            'hassecondtutors'   => !empty($secondtutors),
+            'secondtutors'      => $secondtutors,
             'haslast'           => $last !== null,
             'last'              => $last,
             'hasupcoming'       => !empty($upcoming),

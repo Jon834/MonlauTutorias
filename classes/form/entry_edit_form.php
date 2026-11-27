@@ -93,7 +93,6 @@ final class entry_edit_form extends \moodleform {
         if (!$issop) {
             $mform->addElement('textarea', 'contentvisible', get_string('entry_field_contentvisible', 'local_monlaututoria'));
             $mform->setType('contentvisible', PARAM_TEXT);
-            $mform->addRule('contentvisible', get_string('required'), 'required', null, 'client');
         }
 
         $notelabel = $issop ? 'entry_field_sopobservations' : 'entry_field_noteinternal';

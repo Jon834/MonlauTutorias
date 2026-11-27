@@ -106,7 +106,7 @@ final class dashboard_service {
         $now = $now ?? time();
         $this->academicyearrepository->get($academicyearid);
 
-        $rows = array_values($this->assignmentrepository->find_current_primary_by_tutor($tutorid, $academicyearid, $now));
+        $rows = array_values($this->assignmentrepository->find_current_regular_by_tutor($tutorid, $academicyearid, $now));
         $studentids = array_map(static fn (\stdClass $row): int => (int) $row->studentid, $rows);
 
         $counts = $this->entryrepository->count_active_by_students($studentids, $academicyearid);

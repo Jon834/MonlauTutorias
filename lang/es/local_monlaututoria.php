@@ -336,7 +336,17 @@ $string['cohort_assignment_intro'] = 'Elige una cohorte, un curso académico y u
 
 $string['cohort_assignment_field_cohort'] = 'Cohorte';
 $string['cohort_assignment_field_primarytutor'] = 'Tutor principal';
+$string['cohort_assignment_field_primarytutor_help'] = 'Déjalo vacío para añadir solo el cotutor u orientador SOP a una cohorte que ya tiene tutor principal: el tutor principal de cada alumno no se toca.';
+$string['cohort_assignment_field_cotutorperson'] = 'Persona';
+$string['error_cohort_primary_or_cotutor_required'] = 'Elige un tutor principal, un cotutor o ambos.';
+$string['error_cohort_mode_requires_primary'] = 'Sin tutor principal solo se puede usar «Solo previsualizar» o «Añadir asignaciones».';
 $string['cohort_assignment_field_cotutor'] = 'Cotutor (opcional)';
+$string['assignmenttype_second_tutor'] = 'Cotutor';
+$string['assignmenttype_second_tutor_full'] = 'Cotutor (modo simple)';
+$string['cohort_assignment_field_cotutortype'] = 'Cotutor u orientador SOP';
+$string['cohort_assignment_cotutortype_none'] = 'Ninguno';
+$string['student_field_secondtutors'] = 'Cotutores';
+$string['student_summary_no_secondtutors'] = 'Sin cotutor';
 $string['cohort_assignment_field_mode'] = 'Modo de sincronización';
 $string['cohort_assignment_field_mode_help'] = 'Añadir asignaciones: crea tutorías para los alumnos que aún no tienen una, sin tocar las existentes. Añadir y cerrar ausentes: además cierra las asignaciones de alumnos que ya no están en la cohorte. Reemplazar tutor principal: reasigna a un nuevo tutor a los alumnos que ya tenían uno (acción de mayor impacto). Solo previsualizar: muestra el resultado sin poder confirmarlo.';
 $string['cohort_assignment_field_includesuspended'] = 'Incluir alumnos con la cuenta suspendida';

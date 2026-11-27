@@ -92,6 +92,23 @@
         {{^hascotutors}}{{nocotutorslabel}}{{/hascotutors}}
     </dd>
 
+    {{#showsecondtutors}}
+    <dt class="col-sm-3">{{#str}} student_field_secondtutors, local_monlaututoria {{/str}}</dt>
+    <dd class="col-sm-9">
+        {{#hassecondtutors}}
+            <ul class="mb-0">
+                {{#secondtutors}}
+                <li>
+                    {{#showlinks}}<a href="{{url}}">{{name}}</a>{{/showlinks}}
+                    {{^showlinks}}{{name}}{{/showlinks}}
+                </li>
+                {{/secondtutors}}
+            </ul>
+        {{/hassecondtutors}}
+        {{^hassecondtutors}}{{#str}} student_summary_no_secondtutors, local_monlaututoria {{/str}}{{/hassecondtutors}}
+    </dd>
+    {{/showsecondtutors}}
+
     <dt class="col-sm-3">{{#str}} student_field_lastassignment, local_monlaututoria {{/str}}</dt>
     <dd class="col-sm-9">
         {{#haslast}}

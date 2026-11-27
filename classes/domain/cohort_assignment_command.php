@@ -23,6 +23,10 @@ namespace local_monlaututoria\domain;
  * manipulated student selection cannot be smuggled in (phase 3C.1 has no
  * manual inclusion/exclusion yet; that is phase 3C.2+).
  *
+ * $cotutortype is the assignment type the co-tutor is created with:
+ * co_tutor (the default, and the "Orientador SOP" in simple mode) or
+ * second_tutor (a regular co-tutor in simple mode).
+ *
  * @package    local_monlaututoria
  * @copyright  2026 Monlau Tutoria Project
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -39,7 +43,8 @@ final class cohort_assignment_command {
         public readonly ?int $timeend = null,
         public readonly bool $includesuspended = false,
         public readonly bool $allowsuspendedtutor = false,
-        public readonly bool $canoverridelock = false
+        public readonly bool $canoverridelock = false,
+        public readonly string $cotutortype = assignment_type::CO_TUTOR
     ) {
     }
 }

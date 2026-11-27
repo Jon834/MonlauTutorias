@@ -19,8 +19,8 @@
  * student already preselected via the "studentid" param (from the student's
  * own ficha, student/view.php) — but when it is missing (e.g. the "Nueva
  * tutoría" block shortcut, which has no specific student to link to), this
- * page shows a picker limited to the tutor's own current primary students
- * (assignment_repository::find_current_primary_by_tutor()) instead of
+ * page shows a picker limited to the tutor's own current primary (or co-tutor)
+ * students (assignment_repository::find_current_regular_by_tutor()) instead of
  * requiring the caller to already know a studentid.
  *
  * Security: local/monlaututoria:createentry (capability) +
@@ -67,7 +67,7 @@ if ($academicyear === null) {
 
 if ($studentid <= 0) {
     $primaryrows = (new \local_monlaututoria\repository\assignment_repository())
-        ->find_current_primary_by_tutor((int) $USER->id, (int) $academicyear->id);
+        ->find_current_regular_by_tutor((int) $USER->id, (int) $academicyear->id);
 
     $studentoptions = [];
     if (!empty($primaryrows)) {
@@ -118,13 +118,14 @@ $scopeservice->require_user_can_access_student((int) $USER->id, $studentid, (int
 if ($scopeservice->access_is_historical_only((int) $USER->id, $studentid)) {
     throw new \moodle_exception('error_scope_access_denied', 'local_monlaututoria');
 }
-// Fase 14 — in simple mode, a plain (regular) tutoría is the primary tutor's
-// or coordination's; the SOP tutor uses entries/create_sop.php.
+// Fase 14 — in simple mode, a plain (regular) tutoría is the primary tutor's,
+// a regular co-tutor's (second_tutor) or coordination's; the SOP tutor uses
+// entries/create_sop.php.
 if (\local_monlaututoria\feature::simple_mode()
     && !has_capability('local/monlaututoria:createentry', $context)
     && !has_capability('local/monlaututoria:viewallassignments', $context)
     && !(new \local_monlaututoria\repository\assignment_repository())
-        ->is_current_primary_of_student((int) $USER->id, $studentid, (int) $academicyear->id)) {
+        ->is_current_regular_tutor_of_student((int) $USER->id, $studentid, (int) $academicyear->id)) {
     throw new \moodle_exception('error_scope_access_denied', 'local_monlaututoria');
 }
 

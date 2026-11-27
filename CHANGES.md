@@ -1,5 +1,63 @@
 # Changelog — local_monlaututoria
 
+## 0.17.3 — 2026-11-27
+
+- **Reasignar tutor deja de depender del modo simple.** Cambiar el tutor principal a mitad de curso es flujo core, no una función avanzada: `assignments/reassign.php`, el listado y el detalle ya no comprueban `feature::COTUTORS`, así que con el modo simple activado el botón **Reasignar tutor** aparece a quien tenga `reassignstudents` o `manageassignments`. Antes solo se podía cerrar la tutoría y crear una nueva a mano, en dos pasos y sin motivo de reasignación enlazado.
+- **Los cotutores siguen ocultos**: en modo simple el formulario no muestra la casilla *"Mantener los cotutores activos"* ni el aviso de cotutores, y los cotutores vigentes **se conservan siempre**. Sin ese ajuste, la casilla ausente habría llegado vacía al comando y habría cerrado los cotutores que el usuario no ve.
+- La autorización no cambia: capacidad (`reassignstudents`/`manageassignments`) + `scope_service` + comprobación de "solo principal activo" se mantienen intactos.
+- Behat: escenario nuevo en `simple_mode.feature` (con modo simple el enlace aparece, la página carga y no se ofrece la casilla de cotutores). `version.php` → `2026091737` / `0.17.3`.
+
+---
+
+## 0.17.2 — 2026-10-21
+
+- **"Comentario compartido con el alumno" deja de ser obligatorio** al registrar o editar una tutoría (rápida, completa, de toda la clase y edición). Si se deja vacío se guarda como `null` y el detalle muestra "—"; el servicio y el esquema ya lo admitían, solo se quita la regla `required` de los formularios.
+- Behat: el escenario "The shared comment is required" pasa a "The shared comment is optional". `version.php` → `2026091736` / `0.17.2`.
+
+---
+
+## block_monlaututoria 0.10.10 — 2026-10-08
+
+- El botón "Nueva tutoría" pasa a ser el enlace **"Tutoría a un alumno"**, justo encima de *"Tutoría de toda la clase"*, para que se vean como las dos opciones (un alumno / toda la clase). Mismo destino: el selector de alumnos del tutor. `blocks/monlaututoria/version.php` → `2026091714` / `0.10.10`.
+
+---
+
+## block_monlaututoria 0.10.9 — 2026-10-08
+
+- **Botón "Nueva tutoría"** destacado en el bloque: lleva directamente a elegir uno de sus alumnos (`entries/create.php` sin alumno → selector). En modo simple ya aparece a los tutores por asignación (tutor principal o cotutor), que antes no lo veían porque no tienen la capacidad `createentry`; no aparece a un orientador SOP sin alumnos propios. `blocks/monlaututoria/version.php` → `2026091713` / `0.10.9`.
+
+---
+
+## 0.17.1 — 2026-10-08
+
+- **Asignación por cohorte — añadir solo el cotutor**: *Tutor principal* deja de ser obligatorio. Si se deja vacío y se elige un cotutor (o un orientador SOP), la operación solo crea los cotutores y **no toca el tutor principal** de ningún alumno. Así se puede añadir un cotutor a una cohorte que ya tiene tutor principal. Hay que elegir al menos un tutor principal o un cotutor, y sin tutor principal solo se admiten los modos *Solo previsualizar* y *Añadir asignaciones*.
+- El campo de la persona del cotutor pasa de "Tutor" a **"Persona"** (antes se confundía con el tutor principal). Ayuda nueva en *Tutor principal*.
+- En la operación guardada, el `primarytutorid` de una operación "solo cotutor" es `null`; el comando lo representa como `0`.
+- Cadenas nuevas (es/ca/en): `cohort_assignment_field_primarytutor_help`, `cohort_assignment_field_cotutorperson`, `error_cohort_primary_or_cotutor_required`, `error_cohort_mode_requires_primary`. `version.php` → `2026091735` / `0.17.1`.
+
+---
+
+## 0.17.0 — 2026-10-07
+
+**Cotutor normal en modo simple.**
+
+- Nuevo tipo de asignación `second_tutor` (**"Cotutor"**), distinto del **Orientador SOP** (`co_tutor`, sin cambios). En modo simple, *Nueva asignación* ofrece *Tutor principal / Cotutor / Orientador SOP*.
+- El cotutor tiene el mismo acceso que el tutor principal: ve al alumno en **"Mis alumnos"** y en el bloque, entra en la ficha, puede **registrar tutorías normales** (no SOP) y hacer **"Tutoría de toda la clase"** con las clases (cohortes) en las que es cotutor. No es tutor principal: no cuenta para cobertura, reasignación ni notificaciones.
+- **Asignación por cohorte** (modo simple): el campo de 0.16.3 pasa a ser un selector **"Cotutor u orientador SOP"** (*Ninguno / Cotutor / Orientador SOP*) más el campo de la persona; para el orientador SOP se usa el desplegable de la cohorte SOP si está configurada. El tipo se guarda en `parametersjson` de la operación (sin cambio de esquema; las operaciones antiguas siguen siendo `co_tutor`).
+- Ficha del alumno: nueva fila **"Cotutores"** en el resumen (modo simple).
+- `assignment_type::SECOND_TUTOR` / `ACCESS_TYPES`; `assignment_repository::is_current_regular_tutor_of_student()`, `find_current_regular_by_tutor()`, `find_active_second_tutors()`; `get_cotutors_for_students()` acepta el tipo; `cohort_assignment_command::$cotutortype`.
+- Cadenas nuevas (es/ca/en): `assignmenttype_second_tutor`, `assignmenttype_second_tutor_full`, `cohort_assignment_field_cotutortype`, `cohort_assignment_cotutortype_none`, `student_field_secondtutors`, `student_summary_no_secondtutors`. Se elimina `cohort_assignment_field_sop` (0.16.3).
+- `version.php` → `2026091734` / `0.17.0`.
+
+---
+
+## 0.16.3 — 2026-10-06
+
+- **Asignación por cohorte en modo simple**: vuelve el campo de cotutor, con la etiqueta **"Orientador SOP (opcional)"**. La Fase 13 lo había quitado y la Fase 14 solo lo recuperó en *Nueva asignación*, así que no había forma de asignar el orientador SOP a toda una cohorte. Si está configurada la *Cohorte de orientadores SOP*, el campo es un desplegable con sus miembros; si no, un buscador de usuarios. El modo completo no cambia. *(Sustituido en 0.17.0.)*
+- Nueva cadena `cohort_assignment_field_sop` (es/ca/en). `version.php` → `2026091733` / `0.16.3`.
+
+---
+
 ## 0.16.2 — 2026-09-09
 
 - **Desplegables de cohorte**: cada opción muestra ahora el **nº de alumnos** de la cohorte y, si lo tiene, su **idnumber** — p. ej. *"2AUTO A 2627 · 32 alumnos"*. En sitios con **cohortes de nombre duplicado** (mismo nombre, una poblada y otra vacía) esto deja ver de un vistazo cuál elegir; una cohorte vacía sale como *"· 0 alumnos"*. Aplica a *Asignación por cohorte* y a *Nueva asignación*.

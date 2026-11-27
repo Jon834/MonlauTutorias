@@ -21,6 +21,7 @@ use local_monlaututoria\repository\cohort_membership_repository;
 use local_monlaututoria\repository\academic_year_repository;
 use local_monlaututoria\repository\bulk_operation_repository;
 use local_monlaututoria\domain\assignment_status;
+use local_monlaututoria\domain\assignment_type;
 use local_monlaututoria\domain\assignment_source;
 use local_monlaututoria\domain\assignment_conflict_code;
 use local_monlaututoria\domain\bulk_operation_status;
@@ -106,7 +107,9 @@ final class cohort_assignment_preview_service {
             'operationuuid'  => $operationuuid,
             'cohortid'       => $command->cohortid,
             'academicyearid' => $command->academicyearid,
-            'primarytutorid' => $command->primarytutorid,
+            // 0 ("co-tutor only") is stored as null, never as a fake user id;
+            // command_from_operation() reads it back as 0.
+            'primarytutorid' => $command->primarytutorid !== 0 ? $command->primarytutorid : null,
             'cotutorid'      => $command->cotutorid,
             'mode'           => $command->mode,
             'status'         => bulk_operation_status::PREVIEWED,
@@ -116,6 +119,7 @@ final class cohort_assignment_preview_service {
                 'includesuspended'    => $command->includesuspended,
                 'allowsuspendedtutor' => $command->allowsuspendedtutor,
                 'canoverridelock'     => $command->canoverridelock,
+                'cotutortype'         => $command->cotutortype,
             ]),
             'summaryjson'    => json_encode($summary->to_array()),
             'createdby'      => $userid,
@@ -186,7 +190,9 @@ final class cohort_assignment_preview_service {
             $parameters['timeend'] ?? null,
             !empty($parameters['includesuspended']),
             !empty($parameters['allowsuspendedtutor']),
-            !empty($parameters['canoverridelock'])
+            !empty($parameters['canoverridelock']),
+            // Operations previewed before this parameter existed were always co_tutor.
+            $parameters['cotutortype'] ?? assignment_type::CO_TUTOR
         );
     }
 
@@ -201,8 +207,27 @@ final class cohort_assignment_preview_service {
         $this->assignmentservice->validate_cohort($command->cohortid);
         $this->assignmentservice->validate_academic_year($command->academicyearid, $command->canoverridelock);
 
-        $tutor = $this->assignmentservice->validate_user($command->primarytutorid, 'error_assignment_invalid_tutor');
-        $this->assignmentservice->validate_not_suspended($tutor, $command->allowsuspendedtutor, 'error_assignment_tutor_suspended');
+        // primarytutorid = 0: "co-tutor only" — the students' primary
+        // assignments are left untouched, so a co-tutor can be added to a
+        // cohort that already has its primary tutor. Only the modes that never
+        // need a primary tutor make sense then.
+        if ($command->primarytutorid === 0) {
+            if ($command->cotutorid === null) {
+                throw new \moodle_exception('error_cohort_primary_or_cotutor_required', 'local_monlaututoria');
+            }
+            if (!in_array($command->mode, [cohort_sync_mode::PREVIEW_ONLY, cohort_sync_mode::ADD_ONLY], true)) {
+                throw new \moodle_exception('error_cohort_mode_requires_primary', 'local_monlaututoria');
+            }
+        } else {
+            $tutor = $this->assignmentservice->validate_user($command->primarytutorid, 'error_assignment_invalid_tutor');
+            $this->assignmentservice->validate_not_suspended(
+                $tutor, $command->allowsuspendedtutor, 'error_assignment_tutor_suspended'
+            );
+        }
+
+        if (!in_array($command->cotutortype, [assignment_type::CO_TUTOR, assignment_type::SECOND_TUTOR], true)) {
+            throw new \moodle_exception('error_assignment_invalid_type', 'local_monlaututoria');
+        }
 
         if ($command->cotutorid !== null) {
             if ($command->cotutorid === $command->primarytutorid) {
@@ -243,7 +268,9 @@ final class cohort_assignment_preview_service {
 
             $cotutorrowsbystudent = [];
             if ($command->cotutorid !== null) {
-                $cotutorrows = $this->assignmentrepository->get_cotutors_for_students($studentids, $command->academicyearid);
+                $cotutorrows = $this->assignmentrepository->get_cotutors_for_students(
+                    $studentids, $command->academicyearid, $command->cotutortype
+                );
                 foreach ($cotutorrows as $row) {
                     $cotutorrowsbystudent[(int) $row->studentid][] = $row;
                 }
@@ -340,6 +367,9 @@ final class cohort_assignment_preview_service {
             $action = cohort_assignment_action::SKIP_INVALID;
         } else if ($suspended && !$command->includesuspended) {
             $action = cohort_assignment_action::SKIP_SUSPENDED;
+        } else if ($command->primarytutorid === 0) {
+            // Co-tutor only: the primary tutor is never touched.
+            $action = cohort_assignment_action::NO_CHANGE;
         } else if (count($active) > 1) {
             $action = cohort_assignment_action::CONFLICT_PRIMARY;
         } else if ($current === null) {

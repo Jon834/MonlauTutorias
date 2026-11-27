@@ -238,11 +238,11 @@ if ($academicyear === null) {
     $assignmentrepo = new \local_monlaututoria\repository\assignment_repository();
     $iscoordination = has_capability('local/monlaututoria:viewallassignments', $context);
     // Fase 13/14 — the plain "Registrar tutoría" is for the primary tutor
-    // (or coordination, or a createentry-capable role); the SOP tutor uses
-    // "Registrar tutoría SOP" below. A former tutor ($islimitedview) neither.
+    // (or a regular co-tutor, coordination, or a createentry-capable role); the
+    // SOP tutor uses "Registrar tutoría SOP" below. A former tutor ($islimitedview) neither.
     $cancreateentry = has_capability('local/monlaututoria:createentry', $context) || $iscoordination
         || (\local_monlaututoria\feature::simple_mode()
-            && $assignmentrepo->is_current_primary_of_student((int) $USER->id, $studentid, (int) $academicyear->id));
+            && $assignmentrepo->is_current_regular_tutor_of_student((int) $USER->id, $studentid, (int) $academicyear->id));
     if (!$islimitedview && $cancreateentry) {
         $entryurlparams = ['studentid' => $studentid, 'academicyearid' => (int) $academicyear->id];
         // mb-4 (not the smaller mb-2 gap-only spacing used before): this row

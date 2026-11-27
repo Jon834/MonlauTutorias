@@ -65,7 +65,7 @@ final class feature {
      */
     public const IMPORTS = 'imports';
 
-    /** @var string Co-tutor management and primary-tutor reassignment screens. */
+    /** @var string Co-tutor management (including the co-tutor options inside the reassignment form). Primary-tutor reassignment itself is core and is NOT gated by this feature. */
     public const COTUTORS = 'cotutors';
 
     /** @var string File attachments on tutoring entries. */

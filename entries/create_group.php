@@ -23,10 +23,10 @@
  * Security: same 2-layer model as entries/create.php — local/monlaututoria:
  * createentry (or, in simple mode, being a current tutor by assignment) as the
  * page gate, then scope enforced per student inside create_group_session(),
- * which only accepts students the recording tutor is currently the primary of
- * (or coordination). The class list and the student checkboxes are built from
- * this tutor's own current primary assignments, so every option already
- * passes scope by construction.
+ * which only accepts students the recording tutor is currently the primary
+ * tutor or regular co-tutor of (or coordination). The class list and the
+ * student checkboxes are built from this tutor's own current primary/co-tutor
+ * assignments, so every option already passes scope by construction.
  *
  * @package    local_monlaututoria
  * @copyright  2026 Monlau Tutoria Project
@@ -66,11 +66,12 @@ $PAGE->set_heading(get_string('entry_group_title', 'local_monlaututoria'));
 
 $dashboardurl = new moodle_url('/local/monlaututoria/dashboard.php', ['academicyearid' => (int) $academicyear->id]);
 
-// The tutor's "classes": each distinct cohort they have current primary
-// students in. Manually assigned students (cohortid null) are not part of any
-// class here — they are still available for an individual tutoría.
+// The tutor's "classes": each distinct cohort they have current primary or
+// regular co-tutor (second_tutor) students in. Manually assigned students
+// (cohortid null) are not part of any class here — they are still available
+// for an individual tutoría.
 $primaryrows = (new \local_monlaututoria\repository\assignment_repository())
-    ->find_current_primary_by_tutor((int) $USER->id, (int) $academicyear->id);
+    ->find_current_regular_by_tutor((int) $USER->id, (int) $academicyear->id);
 
 $studentsbycohort = [];
 foreach ($primaryrows as $row) {

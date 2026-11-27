@@ -26,6 +26,14 @@ use local_monlaututoria\domain\assignment_reassign_reason;
 /**
  * Confirmation form for reassigning an active primary tutor assignment.
  *
+ * Custom data:
+ * - summaryhtml: HTML summary of the current assignment.
+ * - warninghtml: HTML warnings shown above the fields.
+ * - showcotutors: whether the co-tutor options are offered. When the COTUTORS
+ *   feature is hidden (simple mode) the caller passes false and the form does
+ *   not render the "keep co-tutors" checkbox, because co-tutors are not part
+ *   of the simple-mode surface.
+ *
  * @package    local_monlaututoria
  * @copyright  2026 Monlau Tutoria Project
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -76,13 +84,15 @@ final class assignment_reassign_form extends \moodleform {
             get_string('assignment_field_reassigndate', 'local_monlaututoria')
         );
 
-        $mform->addElement(
-            'advcheckbox',
-            'keepcotutors',
-            '',
-            get_string('assignment_field_keepcotutors', 'local_monlaututoria')
-        );
-        $mform->setType('keepcotutors', PARAM_BOOL);
+        if (!empty($customdata['showcotutors'])) {
+            $mform->addElement(
+                'advcheckbox',
+                'keepcotutors',
+                '',
+                get_string('assignment_field_keepcotutors', 'local_monlaututoria')
+            );
+            $mform->setType('keepcotutors', PARAM_BOOL);
+        }
 
         $mform->addElement(
             'advcheckbox',

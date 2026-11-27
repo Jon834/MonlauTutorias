@@ -336,7 +336,17 @@ $string['cohort_assignment_intro'] = 'Pick a cohort, an academic year and a tuto
 
 $string['cohort_assignment_field_cohort'] = 'Cohort';
 $string['cohort_assignment_field_primarytutor'] = 'Primary tutor';
+$string['cohort_assignment_field_primarytutor_help'] = 'Leave it empty to add only the co-tutor or SOP orientation tutor to a cohort that already has a primary tutor: no student primary tutor is changed.';
+$string['cohort_assignment_field_cotutorperson'] = 'Person';
+$string['error_cohort_primary_or_cotutor_required'] = 'Choose a primary tutor, a co-tutor or both.';
+$string['error_cohort_mode_requires_primary'] = 'Without a primary tutor only "Preview only" or "Add assignments" can be used.';
 $string['cohort_assignment_field_cotutor'] = 'Co-tutor (optional)';
+$string['assignmenttype_second_tutor'] = 'Co-tutor';
+$string['assignmenttype_second_tutor_full'] = 'Co-tutor (simple mode)';
+$string['cohort_assignment_field_cotutortype'] = 'Co-tutor or SOP orientation tutor';
+$string['cohort_assignment_cotutortype_none'] = 'None';
+$string['student_field_secondtutors'] = 'Co-tutors';
+$string['student_summary_no_secondtutors'] = 'No co-tutor';
 $string['cohort_assignment_field_mode'] = 'Synchronisation mode';
 $string['cohort_assignment_field_mode_help'] = 'Add assignments: creates tutoring assignments for students who do not have one yet, without touching existing ones. Add and close missing: also closes the assignments of students no longer in the cohort. Replace primary tutor: reassigns students who already have one to a new tutor (the highest-impact action). Preview only: shows the result without being able to confirm it.';
 $string['cohort_assignment_field_includesuspended'] = 'Include students with a suspended account';
